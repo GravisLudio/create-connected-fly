@@ -14,26 +14,17 @@ import com.hlysine.create_connected.content.brassgearbox.BrassGearboxBlock;
 import com.hlysine.create_connected.content.centrifugalclutch.CentrifugalClutchBlock;
 import com.hlysine.create_connected.content.chaincogwheel.ChainCogwheelBlock;
 import com.hlysine.create_connected.content.copycat.beam.CopycatBeamBlock;
-import com.hlysine.create_connected.content.copycat.beam.CopycatBeamModel;
 import com.hlysine.create_connected.content.copycat.block.CopycatBlockBlock;
-import com.hlysine.create_connected.content.copycat.block.CopycatBlockModel;
 import com.hlysine.create_connected.content.copycat.board.CopycatBoardBlock;
-import com.hlysine.create_connected.content.copycat.board.CopycatBoardModel;
 import com.hlysine.create_connected.content.copycat.fence.CopycatFenceBlock;
-import com.hlysine.create_connected.content.copycat.fence.CopycatFenceModel;
 import com.hlysine.create_connected.content.copycat.fence.WrappedFenceBlock;
 import com.hlysine.create_connected.content.copycat.fencegate.CopycatFenceGateBlock;
-import com.hlysine.create_connected.content.copycat.fencegate.CopycatFenceGateModel;
 import com.hlysine.create_connected.content.copycat.fencegate.WrappedFenceGateBlock;
 import com.hlysine.create_connected.content.copycat.slab.CopycatSlabBlock;
-import com.hlysine.create_connected.content.copycat.slab.CopycatSlabModel;
 import com.hlysine.create_connected.content.copycat.stairs.CopycatStairsBlock;
-import com.hlysine.create_connected.content.copycat.stairs.CopycatStairsModel;
 import com.hlysine.create_connected.content.copycat.stairs.WrappedStairsBlock;
 import com.hlysine.create_connected.content.copycat.verticalstep.CopycatVerticalStepBlock;
-import com.hlysine.create_connected.content.copycat.verticalstep.CopycatVerticalStepModel;
 import com.hlysine.create_connected.content.copycat.wall.CopycatWallBlock;
-import com.hlysine.create_connected.content.copycat.wall.CopycatWallModel;
 import com.hlysine.create_connected.content.copycat.wall.WrappedWallBlock;
 import com.hlysine.create_connected.content.crankwheel.CrankWheelBlock;
 import com.hlysine.create_connected.content.crankwheel.CrankWheelItem;
@@ -43,7 +34,6 @@ import com.hlysine.create_connected.content.dashboard.DashboardBlock;
 import com.hlysine.create_connected.content.fancatalyst.FanCatalystRotatingHeadBlock;
 import com.hlysine.create_connected.content.fluidvessel.FluidVesselBlock;
 import com.hlysine.create_connected.content.fluidvessel.FluidVesselItem;
-import com.hlysine.create_connected.content.fluidvessel.FluidVesselModel;
 import com.hlysine.create_connected.content.freewheelclutch.FreewheelClutchBlock;
 import com.hlysine.create_connected.content.inventoryaccessport.InventoryAccessPortBlock;
 import com.hlysine.create_connected.content.inventorybridge.InventoryBridgeBlock;
@@ -54,7 +44,6 @@ import com.hlysine.create_connected.content.itemsilo.ItemSiloCTBehaviour;
 import com.hlysine.create_connected.content.itemsilo.ItemSiloItem;
 import com.hlysine.create_connected.content.kineticbattery.KineticBatteryBlock;
 import com.hlysine.create_connected.content.kineticbattery.KineticBatteryBlockItem;
-import com.hlysine.create_connected.content.kineticbattery.KineticBatteryOverrides;
 import com.hlysine.create_connected.content.kineticbridge.KineticBridgeBlock;
 import com.hlysine.create_connected.content.kineticbridge.KineticBridgeBlockItem;
 import com.hlysine.create_connected.content.kineticbridge.KineticBridgeDestinationBlock;
@@ -70,44 +59,27 @@ import com.hlysine.create_connected.content.sixwaygearbox.SixWayGearboxBlock;
 import com.zurrtum.create.AllBlocks;
 import com.zurrtum.create.client.AllSpriteShifts;
 import com.zurrtum.create.AllBlockTags;
-import com.zurrtum.create.Create;
-import com.zurrtum.create.api.behaviour.display.DisplaySource;
 import com.zurrtum.create.api.connectivity.ConnectivityHandler;
 import com.zurrtum.create.api.contraption.BlockMovementChecks;
-import com.zurrtum.create.api.contraption.storage.item.MountedItemStorageType;
 import com.zurrtum.create.api.stress.BlockStressValues;
-import com.zurrtum.create.client.content.decoration.encasing.EncasedCTBehaviour;
 import com.zurrtum.create.content.decoration.encasing.EncasingRegistry;
 import com.zurrtum.create.content.fluids.tank.FluidTankMovementBehavior;
-import com.zurrtum.create.client.infrastructure.model.BracketedKineticBlockModel;
 import com.zurrtum.create.content.logistics.chute.ChuteItem;
 import com.hlysine.create_connected.foundation.registrate.BlockEntry;
-import com.zurrtum.create.catnip.data.Iterate;
 import com.zurrtum.create.catnip.registry.RegisteredObjectsHelper;
-import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.block.*;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.block.state.properties.WoodType;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
-import net.minecraft.world.level.storage.loot.LootPool;
-import net.minecraft.world.level.storage.loot.LootTable;
-import net.minecraft.world.level.storage.loot.entries.LootItem;
-import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
-import net.minecraft.world.level.storage.loot.predicates.ExplosionCondition;
-import net.minecraft.world.level.storage.loot.predicates.LootItemBlockStatePropertyCondition;
-import net.minecraft.world.level.storage.loot.predicates.LootItemCondition;
-import net.minecraft.world.level.storage.loot.providers.number.ConstantValue;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeMap;
-import java.util.function.Function;
 
 import static com.hlysine.create_connected.foundation.registrate.CCBehaviours.displaySource;
 import static com.hlysine.create_connected.foundation.registrate.CCBehaviours.displayTarget;
@@ -162,7 +134,7 @@ public class CCBlocks {
     public static final BlockEntry<ParallelGearboxBlock> PARALLEL_GEARBOX = REGISTRATE.block("parallel_gearbox", ParallelGearboxBlock::new)
             .initialProperties(SharedProperties::stone)
             // getPistonPushReaction is not an override any more -- it is baked into the properties.
-            .properties(p -> p.noOcclusion().mapColor(MapColor.PODZOL).pushReaction(PushReaction.PUSH_ONLY))
+            .properties(p -> p.noOcclusion().mapColor(MapColor.PODZOL).pushReaction(PushReaction.PUSH))
             .transform(CStress.setNoImpact())
             .transform(FeatureToggle.register(FeatureCategory.KINETIC))
             .transform(axeOrPickaxe())
@@ -174,7 +146,7 @@ public class CCBlocks {
 
     public static final BlockEntry<SixWayGearboxBlock> SIX_WAY_GEARBOX = REGISTRATE.block("six_way_gearbox", SixWayGearboxBlock::new)
             .initialProperties(SharedProperties::stone)
-            .properties(p -> p.noOcclusion().mapColor(MapColor.PODZOL).pushReaction(PushReaction.PUSH_ONLY))
+            .properties(p -> p.noOcclusion().mapColor(MapColor.PODZOL).pushReaction(PushReaction.PUSH))
             .transform(CStress.setNoImpact())
             .transform(FeatureToggle.register(FeatureCategory.KINETIC))
             .transform(axeOrPickaxe())
@@ -324,7 +296,7 @@ public class CCBlocks {
 
     public static final BlockEntry<BrassGearboxBlock> BRASS_GEARBOX = REGISTRATE.block("brass_gearbox", BrassGearboxBlock::new)
             .initialProperties(SharedProperties::stone)
-            .properties(p -> p.noOcclusion().mapColor(MapColor.TERRACOTTA_BROWN).pushReaction(PushReaction.PUSH_ONLY))
+            .properties(p -> p.noOcclusion().mapColor(MapColor.TERRACOTTA_BROWN).pushReaction(PushReaction.PUSH))
             .transform(CStress.setNoImpact())
             .transform(FeatureToggle.register(FeatureCategory.KINETIC))
             .transform(axeOrPickaxe())

@@ -1,6 +1,6 @@
 # Porting notes
 
-Working document for the port of **Create: Connected** from NeoForge 1.21.1 to **Fabric / Minecraft 26.2**, targeting [Create Fly](https://github.com/ZurrTum/Create-Fly).
+Working document for the port of **Create: Connected** from NeoForge 1.21.1 to **Fabric / Minecraft 26.2 and 26.3**, targeting [Create Fly](https://github.com/ZurrTum/Create-Fly).
 
 Written to be read cold. If you are picking this up with no context, read *State* and *Traps* first.
 
@@ -51,7 +51,7 @@ Every number in this document was produced by running the tool, not estimated.
 | Releases | Publish on GitHub, CurseForge and Modrinth with the **same number and the same jar**. Before numbering a release, list what each one already has: a `1.3.3-mc26.2-2` went to CurseForge on 2026-09-27 without being recorded here, and a different `-2` nearly went to GitHub. As of 2026-10-04 all three have `1.3.3-mc26.2-3`; Modrinth skipped from `1.3.2-mc26.2-2` to it, and its changelog covers the gap. The page text of both is `docs/description.md` (CurseForge's copy links to CurseForge instead of Modrinth); edit it there first, then paste. |
 | Local path | `E:\DEV\create connected` (moved from `C:\Users\GravisLudio\dev\create-connected-fly` on 2026-09-28) |
 | Upstream remote | `upstream` → `hlysine/create_connected` |
-| Branch | `main` |
+| Branch | `main` (26.2), `mc26.3/main` (26.3, see *Minecraft 26.3*) |
 | Reference clones | `E:\DEV\_upstream\create-fly-26.2` (Create Fly, all 26.2/26.3 tags; a `blob:none` partial clone, so the first `git grep` over a tag downloads blobs and is slow) |
 | Licence | AGPL-3.0 **plus additional terms** at the end of `LICENSE` — distinct name and icon, link back to the original, handle your own issues. All met; re-check after any rename or icon change. |
 
@@ -977,6 +977,57 @@ and converted:
 
 Everything also gated on `dye_depot` was left out (65 files and 16 data map entries): Dye Depot has
 no 26.2 release and its catalysts are excluded from the port.
+
+## Minecraft 26.3 (`mc26.3/main`, started 2026-12-24)
+
+26.2 and 26.3 cannot share code or data, so each has a branch: `main` is 26.2, `mc26.3/main` is 26.3
+(worktree at `E:\DEV\create-connected-fly-26.3`). Fix on `main` first, then cherry-pick.
+
+**Toolchain:** Minecraft 26.3, Loader 0.20.1, Loom 1.17.21, Gradle 9.5.1, Fabric API 0.165.2+26.3,
+Create Fly 26.3-6.0.9-3, JEI 31.25.0.136. `fabric.mod.json` asks for `create >=6.0.9-3`: 26.3-6.0.9-1
+and -2 still have the old arm API (`insert(arm, stack, boolean)`) and the basin bug, and all three are
+betas, so a clear "update Create Fly" beats carrying the fallbacks `main` has.
+
+### What the compiler reports (77 errors, one pass)
+
+| 26.2 | 26.3 |
+|---|---|
+| `Block.codec()`, `simpleCodec` | gone, delete them |
+| `drop(stack, ..)`, `placeItemBackInInventory(stack)` | take a `Prediction` (`PREDICTED`, `SERVER_ONLY`) |
+| `BlockItem.updateCustomBlockEntityTag` override | static now. State goes in `getPlacementState`, block entity work after `placeBlock`/`place` |
+| `SignText` setters | immutable: `asMutable()`, `setLine`, `asImmutable()`; sides are `SignTextSlot` |
+| `PoseStack.mulPose(Quaternion)` | `rotate` |
+| `PushReaction.PUSH_ONLY` | `PUSH` |
+| `RedStoneWireBlock`, `DirtPathBlock` | `RedstoneWireBlock`, `PathBlock` |
+| `ContextAwarePredicate` | `Holder<LootItemCondition>`, `LootItemCondition.CODEC` |
+| Create Fly `RedStoneConnectBlock` | vanilla `BlockBehaviour.shouldRedstoneWireConnectTo` |
+| `singleplayer.getClientLevel()` (client game test) | `getConnection()` |
+
+### What it does not report
+
+- **Loot tables, advancements, models**: `tools/migrate-data-26.3.py` rewrites them and documents each
+  change. It is idempotent: run it after cherry-picking JSON from `main`.
+- **Ponder schematics**: palette entries are `{id, properties}` with DataVersion 5023. In the old
+  format a scene opens empty and nothing is logged. Converted with `tools/convert-ponder-26.3.py`, which
+  also does the states block entities store. In worlds, Create Fly's data fixer converts
+  `create:copycat` materials but knows nothing of our ids: the shear pin's `Bracket` is registered by
+  `mixin/datafix/CreateSchemaMixin`. Any new block entity that stores a block state needs a line there.
+- **Poplar**: 26.3 has a new wood, and `LINKED_BUTTONS` registers one button per vanilla block set, so
+  `linked_poplar_button` appeared with no blockstate, name or loot table: a pink cube with every check
+  green. The client test now fails on a missing model. Expect the same from the next wood.
+- **`ownSignal`**: vanilla's `getSignal` now goes through it. `DiodeBlock` answers with `POWERED`,
+  which in the Sequenced Pulse Generator is the input, so it is overridden there.
+- **Mixins whose target moved** only fail when the target class loads. The client game test runs
+  `MixinEnvironment.audit()`.
+
+`DataAndPlacementTests` covers the data and the placement overrides; the client test plays every
+Ponder scene to the end and fails on an empty one.
+
+### Fixes for Create Fly dropped here
+
+`ArmInteractionPointExtractMixin` and `BlueprintRendererNullRotationMixin`: checked in the source of
+26.3-6.0.9-3, both bugs are fixed there. `ArmUpstreamPointModeMixin` and `SchematicannonChecklistMixin`
+stay, the code they patch has not changed.
 
 ## Original to this port
 

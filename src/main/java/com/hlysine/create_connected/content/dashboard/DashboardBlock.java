@@ -1,5 +1,6 @@
 package com.hlysine.create_connected.content.dashboard;
 
+import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.util.RandomSource;
 
 import net.minecraft.world.level.ScheduledTickAccess;
@@ -7,7 +8,6 @@ import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.LevelReader;
 
 import com.hlysine.create_connected.registries.CCBlockEntityTypes;
-import com.mojang.serialization.MapCodec;
 import com.zurrtum.create.AllBlocks;
 import com.zurrtum.create.AllShapes;
 import com.zurrtum.create.infrastructure.component.ClipboardEntry;
@@ -29,7 +29,6 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
@@ -44,15 +43,12 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.apache.commons.lang3.mutable.MutableBoolean;
-import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
 
 public class DashboardBlock extends HorizontalDirectionalBlock implements IWrenchable, ProperWaterloggedBlock, IBE<DashboardBlockEntity> {
 
     public static final BooleanProperty OPEN = BooleanProperty.create("open");
-
-    public static final MapCodec<DashboardBlock> CODEC = simpleCodec(DashboardBlock::new);
 
     public DashboardBlock(Properties properties) {
         super(properties);
@@ -84,14 +80,16 @@ public class DashboardBlock extends HorizontalDirectionalBlock implements IWrenc
                 this.withBlockEntityDo(level, blockPos, be -> {
                     List<ClipboardEntry> entries = ClipboardEntry.getLastViewedEntries(stack);
                     int line = 0;
-                    SignText text = be.getText();
+                    SignText.Mutable text = be.getText().asMutable();
                     for (ClipboardEntry entry : entries) {
                         for (String string : entry.text.getString()
                                 .split("\n")) {
-                            text = text.setMessage(line++, Component.literal(string));
+                            // A clipboard page can hold more lines than a dashboard.
+                            if (line < SignText.LINES)
+                                text.setLine(line++, Component.literal(string));
                         }
                     }
-                    be.setText(text);
+                    be.setText(text.asImmutable());
                 });
                 return InteractionResult.SUCCESS;
             }
@@ -109,14 +107,14 @@ public class DashboardBlock extends HorizontalDirectionalBlock implements IWrenc
             this.withBlockEntityDo(level, blockPos, be -> {
                 final SignBlockEntity dummySign = new SignBlockEntity(blockPos, Blocks.OAK_SIGN.defaultBlockState());
                 dummySign.setLevel(be.getLevel());
-                dummySign.setText(be.text, true);
+                dummySign.setText(be.text, SignTextSlot.FRONT);
                 dummySign.setWaxed(true);
 
                 // Both hooks take the held stack now -- the applicator is no longer assumed
                 // to be the item the player is holding.
                 if (signApplicator.canApplyToSign(be.text, heldItem, player)
-                        && signApplicator.tryApplyToSign(be.getLevel(), dummySign, true, heldItem, player)) {
-                    be.setText(dummySign.getText(true));
+                        && signApplicator.tryApplyToSign(be.getLevel(), dummySign, SignTextSlot.FRONT, heldItem, player)) {
+                    be.setText(dummySign.getText(SignTextSlot.FRONT));
                     success.setTrue();
                 }
             });
@@ -170,11 +168,6 @@ public class DashboardBlock extends HorizontalDirectionalBlock implements IWrenc
     public VoxelShape getCollisionShape(BlockState pState, BlockGetter pLevel, BlockPos pPos,
                                         CollisionContext pContext) {
         return AllShapes.CONTROLS_COLLISION.get(pState.getValue(FACING));
-    }
-
-    @Override
-    protected @NotNull MapCodec<? extends HorizontalDirectionalBlock> codec() {
-        return CODEC;
     }
 
     @Override

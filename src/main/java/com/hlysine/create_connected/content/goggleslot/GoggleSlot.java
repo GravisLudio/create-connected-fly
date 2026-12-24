@@ -1,5 +1,7 @@
 package com.hlysine.create_connected.content.goggleslot;
 
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.util.Prediction;
 import com.hlysine.create_connected.CreateConnected;
 import com.hlysine.create_connected.config.FeatureToggle;
 import com.zurrtum.create.AllItems;
@@ -96,7 +98,7 @@ public final class GoggleSlot {
                     return InteractionResult.SUCCESS;
                 set(player, ItemStack.EMPTY);
                 if (!player.getInventory().add(worn))
-                    player.drop(worn, false);
+                    player.drop(worn, false, Prediction.SERVER_ONLY);
                 equipSound(player, world);
                 return InteractionResult.SUCCESS;
             }
@@ -117,7 +119,10 @@ public final class GoggleSlot {
                     || level.getGameRules().get(GameRules.KEEP_INVENTORY))
                 return;
             set(player, ItemStack.EMPTY);
-            player.drop(worn, true, false);
+            // What Inventory.dropAll does: LivingEntity.drop no longer has a "randomly" flag in 26.3.
+            ItemEntity dropped = player.createItemStackToDrop(worn, true, false);
+            if (dropped != null)
+                level.addFreshEntity(dropped);
         });
         ServerPlayerEvents.COPY_FROM.register((oldPlayer, newPlayer, alive) ->
                 set(newPlayer, get(oldPlayer)));

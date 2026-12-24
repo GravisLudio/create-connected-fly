@@ -41,12 +41,20 @@ public class FluidVesselItem extends BlockItem {
 		return initialResult;
 	}
 
+	// 26.3 made BlockItem.updateCustomBlockEntityTag static. This is the last hook that still runs
+	// before vanilla loads BLOCK_ENTITY_DATA into the block entity; Create Fly's FluidTankItem uses it too.
 	@Override
-	protected boolean updateCustomBlockEntityTag(BlockPos blockPos, Level level, Player player,
-												 ItemStack itemStack, BlockState blockState) {
+	protected boolean placeBlock(BlockPlaceContext context, BlockState placementState) {
+		if (!super.placeBlock(context, placementState))
+			return false;
+		cleanBlockEntityData(context.getLevel(), context.getItemInHand());
+		return true;
+	}
+
+	private void cleanBlockEntityData(Level level, ItemStack itemStack) {
 		MinecraftServer minecraftserver = level.getServer();
 		if (minecraftserver == null)
-			return false;
+			return;
 		// BLOCK_ENTITY_DATA holds a TypedEntityData now, which carries the block entity type
 		// itself -- so the separate BlockEntity.addEntityType call is gone.
 		TypedEntityData<BlockEntityType<?>> blockEntityData = itemStack.get(DataComponents.BLOCK_ENTITY_DATA);
@@ -69,7 +77,6 @@ public class FluidVesselItem extends BlockItem {
 					TypedEntityData.of(((IBE<?>) this.getBlock()).getBlockEntityType(), nbt)
 			);
 		}
-		return super.updateCustomBlockEntityTag(blockPos, level, player, itemStack, blockState);
 	}
 
 	private void tryMultiPlace(BlockPlaceContext ctx) {

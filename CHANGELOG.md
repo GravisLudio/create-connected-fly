@@ -15,6 +15,27 @@ Versions numbered `<upstream>-mc26.2-N` are builds of the unofficial Fabric / Mi
 6.0.9-1 only, from `1.3.4-mc26.2-1` any of 6.0.9-1, -2 and -3. Content original to the port is
 marked as such. Upstream's history continues below and is untouched.
 
+`<upstream>-mc26.3-N` are the same port for Minecraft 26.3, built from the `mc26.3/main` branch. They
+need Create Fly 26.3-6.0.9-3 or newer. A 26.2 jar does not run on 26.3, nor the other way round.
+
+## 1.3.4-mc26.3-1 - unreleased
+
+First build for **Minecraft 26.3**, on Create Fly 26.3-6.0.9-3 (a beta). Same content as
+`1.3.4-mc26.2-1`, below.
+
+### Added
+
+- **Linked Poplar Button**, for the wood 26.3 adds.
+
+### Changed
+
+- Loot tables, advancements, block models and the Ponder schematics moved to the 26.3 formats.
+- Two fixes this port carried for Create Fly bugs are gone, because Create Fly 26.3 has them itself:
+  arms stalling on a basin, and the crash when looking at a south-facing crafting blueprint. The
+  other two stay: arms losing their targets in schematics made with Create, and the Schematicannon
+  eating a whole stack of books for one checklist.
+- Shear Pins keep their bracket when a 26.2 world is opened in 26.3.
+
 ## 1.3.4-mc26.2-1 - 2026-12-16
 
 Brings the port up to upstream 1.3.4, and runs on Create Fly 26.2-6.0.9-1, 6.0.9-2 and 6.0.9-3
@@ -36,6 +57,9 @@ Brings the port up to upstream 1.3.4, and runs on Create Fly 26.2-6.0.9-1, 6.0.9
 - **Items moved through an Inventory Access Port or an Inventory Bridge did not tell the inventory
   behind it that it had changed.** For an Item Vault that meant no comparator update and the vault
   not being marked for saving. It is told now.
+- **The Encased Chain Cogwheel had no shaft with Flywheel off** (its ends were black holes).
+- **Writing a clipboard page with more than four lines on a Dashboard** ran past the end of its text
+  and crashed. The lines that do not fit are left out.
 - **The Mechanical Arm fix from 1.3.3-mc26.2-3** (arms stalling on a basin) steps aside on Create
   Fly 6.0.9-3, which fixes it itself ([ZurrTum/Create-Fly#370](https://github.com/ZurrTum/Create-Fly/issues/370)),
   and still applies on older versions.

@@ -1,6 +1,6 @@
 # Create: Connected (Fly Port)
 
-**An unofficial Fabric / Minecraft 26.2 port of [Create: Connected](https://modrinth.com/mod/create-connected) by Lysine, built on [Create Fly](https://modrinth.com/mod/create-fly) by ZurrTum.**
+**An unofficial Fabric port, for Minecraft 26.2 and 26.3, of [Create: Connected](https://modrinth.com/mod/create-connected) by Lysine, built on [Create Fly](https://modrinth.com/mod/create-fly) by ZurrTum.**
 
 Posted with the original author's permission. It is still not Lysine's release and he does not maintain it, so please report issues on [this port's tracker](https://github.com/GravisLudio/create-connected-fly/issues), not on the original mod's.
 
@@ -8,7 +8,7 @@ Posted with the original author's permission. It is still not Lysine's release a
 
 This port carries two kinds of content:
 
-- **Create: Connected, ported with Lysine's permission.** Every block, item and feature of the original mod, and each new upstream release as it comes out, is brought to Fabric 26.2 here with the permission of Lysine, its author. The design, code and assets are Lysine's and the Create: Connected contributors'.
+- **Create: Connected, ported with Lysine's permission.** Every block, item and feature of the original mod, and each new upstream release as it comes out, is brought to Fabric here with the permission of Lysine, its author. The design, code and assets are Lysine's and the Create: Connected contributors'.
 - **Extras designed by GravisLudio, only in this port.** The original mod does not have these:
   - **A goggle slot:** wear Engineer's Goggles in a slot of their own, just above the offhand slot, so they no longer cost you your helmet. Right-click goggles in the air or shift-click them in the inventory. It can be switched off with the `goggle_slot` feature toggle, and steps aside when Trinkets Updated is installed.
   - **Fixes for Create Fly bugs that players run into**, active whenever this mod is installed: Mechanical Arms stalling on the first stack and losing their targets in schematics made with Create, the Schematicannon eating a whole stack of books for one checklist, rich soil farmland costing plain dirt, and a crash report on every game exit.
@@ -17,16 +17,16 @@ Extras are marked *original to this port* in the changelog. Report problems with
 
 ## Requirements
 
-- Minecraft 26.2 and Fabric Loader
+- Minecraft 26.2 or 26.3 and Fabric Loader (each has its own file: take the one for your version)
 - Fabric API
-- Create Fly 26.2-rc-2-6.0.9-1
+- Create Fly: 26.2-rc-2-6.0.9-1, 26.2-6.0.9-2 or 26.2-6.0.9-3 on Minecraft 26.2; 26.3-6.0.9-3 or newer on Minecraft 26.3
 - Java 25
 
 Create Fly replaces Create, Flywheel, Ponder and Catnip, since it embeds all of them. Do not install Create alongside it.
 
 ## What it adds
 
-Everything Create: Connected 1.3.3 adds, running on Fabric: parallel, six-way and brass gearboxes, the crank wheel, kinetic batteries and bridges, chain cogwheels, the inverted, centrifugal, freewheel and overstress clutches, brakes, shear pins, cross connectors, item silos and fluid vessels, linked transmitters and analog levers, inventory bridges and access ports, brass chutes, the dashboard, the sequenced pulse generator, fan catalysts (including the Create: Dragons Plus ones when that mod is installed), and nine copycat shapes. JEI shows all of it.
+Everything Create: Connected 1.3.4 adds, running on Fabric: parallel, six-way and brass gearboxes, the crank wheel, kinetic batteries and bridges, chain cogwheels, the inverted, centrifugal, freewheel and overstress clutches, brakes, shear pins, cross connectors, item silos and fluid vessels, linked transmitters and analog levers, inventory bridges and access ports, brass chutes, the dashboard, the sequenced pulse generator, fan catalysts (including the Create: Dragons Plus ones when that mod is installed), and nine copycat shapes. JEI shows all of it.
 
 Full feature list on the [original mod's wiki](https://github.com/hlysine/create_connected/wiki/New-Features).
 
@@ -40,14 +40,13 @@ None of these break anything; they are known gaps:
 
 - No in-game config screen: feature toggles are edited in the config file, and changes need a restart
 - Config is not synced server to client in multiplayer, so toggles can disagree between sides
-- Integrations with Copycats+, Additional Placements, Dye Depot and Simulated are off until those mods reach 26.2
+- Integrations with Copycats+, Additional Placements, Dye Depot and Simulated are off until those mods reach these versions
 - The kinetic battery item looks empty at every charge level
 - Gases pool at the bottom of a fluid vessel instead of floating
 - Placing a multiblock plays one metal step per block rather than one per structure
 - The Create: Connected creative tab no longer sits next to Create's
 - Pick-block gives the wrong item on linked transmitters and encased cross connectors
 - Contraption note blocks can no longer be intercepted by other mods
-- The sequenced gearshift screen does not know this mod's three added instructions
 - The exploding and dragon head fan catalysts show a bare frame as their inventory icon
 - Copycats shade slightly differently from Create Fly's own: a lighting difference only, the blocks are solid
 
@@ -58,7 +57,7 @@ None of these break anything; they are known gaps:
 
 ## On the version number
 
-`1.3.3` is upstream's version: this port matches Create: Connected 1.3.3. The trailing `-mc26.2-N` counts builds of this port against that upstream version.
+`1.3.4` is upstream's version: this port matches Create: Connected 1.3.4. The trailing `-mc26.2-N` or `-mc26.3-N` names the Minecraft version and counts builds of this port against that upstream version.
 
 ## Credits and licence
 

@@ -5,6 +5,9 @@ import com.hlysine.create_connected.registries.CCBlocks;
 import com.hlysine.create_connected.registries.CCSequencerInstructions;
 import com.zurrtum.create.AllBlocks;
 import com.zurrtum.create.client.catnip.gui.ScreenOpener;
+import com.zurrtum.create.client.ponder.foundation.PonderIndex;
+import com.zurrtum.create.client.ponder.foundation.PonderScene;
+import com.zurrtum.create.client.ponder.foundation.ui.PonderUI;
 import com.zurrtum.create.client.content.kinetics.transmission.sequencer.SequencedGearshiftScreen;
 import com.zurrtum.create.content.kinetics.transmission.sequencer.Instruction;
 import com.zurrtum.create.content.kinetics.transmission.sequencer.InstructionSpeedModifiers;
@@ -24,9 +27,11 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import org.spongepowered.asm.mixin.MixinEnvironment;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -34,6 +39,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Vector;
 
 /**
@@ -73,6 +79,10 @@ public class ConnectedClientTests implements FabricClientGameTest {
                 context.computeOnClient(mc -> VisualizerRegistry.getVisualizer(CCBlockEntityTypes.ENCASED_CHAIN_COGWHEEL.get()) != null),
                 "no Flywheel visualizer for encased_chain_cogwheel"));
 
+        // Loads every mixin target now: a mixin whose target moved fails here instead of the first time a
+        // player does whatever loads that class.
+        step("every mixin applies", () -> MixinEnvironment.getCurrentEnvironment().audit());
+
         try (TestSingleplayerContext singleplayer = context.worldBuilder().create()) {
             TestServerContext server = singleplayer.getServer();
             context.waitTicks(40);
@@ -95,6 +105,8 @@ public class ConnectedClientTests implements FabricClientGameTest {
             context.waitTicks(40);
 
             step("sequenced gearshift screen with Connected's instructions", () -> openGearshiftScreen(context, server));
+
+            step("ponder scenes", () -> playPonderScenes(context));
 
             try {
                 for (String backend : new String[] { FlwConfig.DEFAULT_BACKEND_STR, OFF_BACKEND }) {
@@ -162,6 +174,52 @@ public class ConnectedClientTests implements FabricClientGameTest {
         context.waitTicks(5);
     }
 
+    /**
+     * Runs every Connected ponder scene to its end and counts the blocks its schematic placed. A
+     * schematic in an outdated palette format loads as an empty one, with nothing in the log.
+     */
+    private void playPonderScenes(ClientGameTestContext context) throws Exception {
+        List<Identifier> ids = context.computeOnClient(mc -> PonderIndex.getSceneAccess().getRegisteredEntries().stream()
+                .map(Map.Entry::getKey).filter(id -> id.getNamespace().equals("create_connected")).distinct().toList());
+        expect(!ids.isEmpty(), "no ponder scenes registered");
+        List<String> problems = new ArrayList<>();
+        int total = 0;
+        for (Identifier id : ids) {
+            List<String> results = context.computeOnClient(mc -> {
+                List<String> out = new ArrayList<>();
+                for (PonderScene scene : PonderIndex.getSceneAccess().compile(id)) {
+                    int blocks = 0;
+                    for (BlockPos p : BlockPos.betweenClosed(-2, 0, -2, 16, 10, 16))
+                        if (!scene.getLevel().getBlockState(p).isAir())
+                            blocks++;
+                    String verdict = blocks < 10 ? "EMPTY" : "ok";
+                    try {
+                        for (int t = 0; t < 6000 && !scene.isFinished(); t++)
+                            scene.tick(mc, false);
+                        if (!scene.isFinished())
+                            verdict = "NEVER ENDS";
+                    } catch (Throwable e) {
+                        verdict = "THREW " + e;
+                    }
+                    out.add(scene.getId() + ": " + blocks + " blocks, " + scene.getTotalTime() + " ticks, " + verdict);
+                }
+                return out;
+            });
+            total += results.size();
+            results.stream().filter(r -> !r.endsWith(", ok")).forEach(r -> problems.add(id + " / " + r));
+        }
+        log("ponder: " + total + " scenes for " + ids.size() + " items");
+        problems.forEach(p -> log("ponder: " + p));
+        for (Block block : List.of(CCBlocks.CRANK_WHEEL.get(), CCBlocks.KINETIC_BATTERY.get(), CCBlocks.SIX_WAY_GEARBOX.get())) {
+            context.runOnClient(mc -> ScreenOpener.open(PonderUI.of(new ItemStack(block))));
+            context.waitTicks(100);
+            context.takeScreenshot("ponder-" + BuiltInRegistries.BLOCK.getKey(block).getPath());
+            context.runOnClient(mc -> ScreenOpener.open(null));
+            context.waitTicks(5);
+        }
+        expect(problems.isEmpty(), problems.size() + " ponder scene(s) broken, first: " + (problems.isEmpty() ? "" : problems.getFirst()));
+    }
+
     /** Every Connected block with a block entity, default state, two blocks apart. */
     private void placeGallery(TestServerContext server) throws Exception {
         List<String> notes = server.computeOnServer(s -> {
@@ -198,7 +256,7 @@ public class ConnectedClientTests implements FabricClientGameTest {
         String tag = on ? "flywheel" : "renderers";
 
         look(server, 3.5, FLOOR + 4.2, COGWHEEL_Z - 3.6, 3.5, FLOOR + 2.5, COGWHEEL_Z + 0.5);
-        singleplayer.getClientLevel().waitForChunksRender();
+        singleplayer.getConnection().waitForChunksRender();
         context.waitTicks(30);
         context.takeScreenshot("chain-cogwheels-" + tag);
 
@@ -207,7 +265,7 @@ public class ConnectedClientTests implements FabricClientGameTest {
         context.takeScreenshot("chain-cogwheels-back-" + tag);
 
         look(server, GALLERY_COLUMNS - 1, FLOOR + 11, GALLERY_Z - 6, GALLERY_COLUMNS - 1, FLOOR + 1, GALLERY_Z + 8);
-        singleplayer.getClientLevel().waitForChunksRender();
+        singleplayer.getConnection().waitForChunksRender();
         context.waitTicks(30);
         context.takeScreenshot("gallery-" + tag);
     }
@@ -231,7 +289,9 @@ public class ConnectedClientTests implements FabricClientGameTest {
             boolean ours = line.contains("create_connected") || line.contains("hlysine");
             // NoSuchFileException is the first read of a config file that does not exist yet: harmless.
             boolean error = (line.contains("Exception") && !line.contains("NoSuchFileException"))
-                    || line.contains("/ERROR]") || line.contains("Mixin apply failed");
+                    || line.contains("/ERROR]") || line.contains("Mixin apply failed")
+                    // A pink cube, logged only as a warning: a new vanilla wood adds a linked button without assets.
+                    || line.contains("Missing model for variant") || line.contains("Missing block model") || line.contains("Missing item model");
             if (ours && error && ++bad <= 8)
                 log("game log: " + line.strip());
         }

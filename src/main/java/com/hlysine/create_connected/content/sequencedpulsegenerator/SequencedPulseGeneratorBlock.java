@@ -1,14 +1,13 @@
 package com.hlysine.create_connected.content.sequencedpulsegenerator;
 
+import org.jetbrains.annotations.Nullable;
 import com.hlysine.create_connected.registries.CCBlockEntityTypes;
 import com.hlysine.create_connected.datagen.advancements.AdvancementBehaviour;
-import com.mojang.serialization.MapCodec;
 import com.zurrtum.create.AllItems;
 import com.zurrtum.create.content.redstone.diodes.AbstractDiodeBlock;
 import com.zurrtum.create.content.redstone.diodes.BrassDiodeBlock;
 import com.zurrtum.create.content.redstone.diodes.PoweredLatchBlock;
 import com.zurrtum.create.foundation.block.IBE;
-import com.zurrtum.create.foundation.block.RedStoneConnectBlock;
 import com.zurrtum.create.client.catnip.gui.ScreenOpener;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.loader.api.FabricLoader;
@@ -26,7 +25,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.DiodeBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
@@ -37,12 +35,9 @@ import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import org.jetbrains.annotations.NotNull;
 
-// canConnectRedstone is Create Fly's own RedStoneConnectBlock hook now, not a vanilla override.
-public class SequencedPulseGeneratorBlock extends AbstractDiodeBlock implements IBE<SequencedPulseGeneratorBlockEntity>, RedStoneConnectBlock {
+public class SequencedPulseGeneratorBlock extends AbstractDiodeBlock implements IBE<SequencedPulseGeneratorBlockEntity> {
     public static final BooleanProperty POWERING = BrassDiodeBlock.POWERING;
     public static final BooleanProperty POWERED_SIDE = PoweredLatchBlock.POWERED_SIDE;
-
-    public static final MapCodec<SequencedPulseGeneratorBlock> CODEC = simpleCodec(SequencedPulseGeneratorBlock::new);
 
     public SequencedPulseGeneratorBlock(Properties properties) {
         super(properties);
@@ -51,11 +46,6 @@ public class SequencedPulseGeneratorBlock extends AbstractDiodeBlock implements 
                 .setValue(POWERING, false)
                 .setValue(POWERED_SIDE, false)
         );
-    }
-
-    @Override
-    protected @NotNull MapCodec<? extends DiodeBlock> codec() {
-        return CODEC;
     }
 
     @Override
@@ -109,6 +99,12 @@ public class SequencedPulseGeneratorBlock extends AbstractDiodeBlock implements 
         return spg.getCurrentSignal();
     }
 
+    // Vanilla's diode answers with POWERED, which here is the input: the sequence can be outputting with it off.
+    @Override
+    protected int ownSignal(@NotNull BlockState state, @NotNull BlockGetter level, @NotNull BlockPos pos) {
+        return getOutputSignal(level, pos, state);
+    }
+
     @Override
     public int getSignal(BlockState blockState, @NotNull BlockGetter blockAccess, @NotNull BlockPos
             pos, @NotNull Direction side) {
@@ -120,12 +116,10 @@ public class SequencedPulseGeneratorBlock extends AbstractDiodeBlock implements 
         return 2;
     }
 
-    // 26.2 dropped the level and position -- a block decides this from its own state now.
+    // Vanilla in 26.3; it replaced Create Fly's own RedStoneConnectBlock hook.
     @Override
-    public boolean canConnectRedstone(@NotNull BlockState state, Direction side) {
-        if (side == null)
-            return false;
-        return side.getAxis().isHorizontal();
+    protected boolean shouldRedstoneWireConnectTo(@NotNull BlockState state, @NotNull BlockGetter level, @NotNull BlockPos pos, @Nullable Direction side) {
+        return side != null && side.getAxis().isHorizontal();
     }
 
     @Override

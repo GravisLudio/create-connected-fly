@@ -35,10 +35,10 @@ import static com.zurrtum.create.client.content.kinetics.base.KineticBlockEntity
  * properties. {@code ChainCogwheelBlock} extends {@code ChainDriveBlock} and has neither, so the
  * renderer threw {@code IllegalArgumentException} the first time the block came into view.
  *
- * <p>Only the shaftless branch of that renderer ever applied here: with no shaft properties the
- * original would always have fallen through to {@code SHAFTLESS_COGWHEEL} and drawn no shaft caps.
- * This is that branch, with the query removed. It matches what {@code EncasedCogVisual.small} draws
- * on the Flywheel path, which is why the block looked right until something turned Flywheel off.
+ * <p>This draws what {@link ChainCogwheelVisual} does on the Flywheel path: the shaftless cogwheel and
+ * a shaft through both ends. A chain drive has a shaft on both sides of its axis, always
+ * ({@code ChainDriveBlock.hasShaftTowards}), so there is nothing to query. Until 1.3.4 the shaft was
+ * missing here and the ends of the block were black holes with Flywheel off.
  *
  * <p>{@code AXIS} is read through {@code getRotationAxisOf}, which goes via {@code IRotate} rather
  * than naming a property — that one is safe on any kinetic block.
@@ -72,6 +72,11 @@ public class ChainCogwheelRenderer implements BlockEntityRenderer<SimpleKineticB
                         state.blockState,
                         direction)
                 .cardinalLighting(cardinalLighting).light(state.lightCoords).color(getTintColor(be)).extractRenderState();
+        state.shaft = CachedBuffers.partialFacingVertical(
+                        AllPartialModels.SHAFT,
+                        state.blockState,
+                        direction)
+                .cardinalLighting(cardinalLighting).light(state.lightCoords).color(getTintColor(be)).extractRenderState();
     }
 
     @Override
@@ -85,10 +90,12 @@ public class ChainCogwheelRenderer implements BlockEntityRenderer<SimpleKineticB
             matrices.rotateAround(state.angle, 0.5f, 0.5f, 0.5f);
         }
         state.model.submit(matrices, queue);
+        state.shaft.submit(matrices, queue);
     }
 
     public static class ChainCogwheelRenderState extends BlockEntityRenderState {
         public @UnknownNullability SuperByteBufferRenderState model;
+        public @UnknownNullability SuperByteBufferRenderState shaft;
         public @Nullable Quaternionf angle;
     }
 }

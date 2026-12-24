@@ -10,7 +10,8 @@
       "com.hlysine.create_connected.gametest.ArmBasinTests",
       "com.hlysine.create_connected.gametest.BatteryPlacementOrderTests",
       "com.hlysine.create_connected.gametest.InventoryVersionTests",
-      "com.hlysine.create_connected.gametest.SequencerInstructionCodecTests"
+      "com.hlysine.create_connected.gametest.SequencerInstructionCodecTests",
+      "com.hlysine.create_connected.gametest.DataAndPlacementTests"
     ],
     "fabric-client-gametest": [
       "com.hlysine.create_connected.gametest.ConnectedClientTests"

@@ -1,14 +1,12 @@
 package com.hlysine.create_connected.content.copycat.board;
 
+import net.minecraft.world.item.context.BlockPlaceContext;
+import org.jetbrains.annotations.Nullable;
 import com.hlysine.create_connected.registries.CCBlocks;
 import com.zurrtum.create.catnip.data.Iterate;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
-import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.NotNull;
@@ -30,12 +28,14 @@ public class CopycatBoxItem extends BlockItem {
     }
 
     @Override
-    protected boolean updateCustomBlockEntityTag(@NotNull BlockPos pos, @NotNull Level world, Player player, @NotNull ItemStack stack, @NotNull BlockState state) {
+    protected @Nullable BlockState getPlacementState(@NotNull BlockPlaceContext context) {
+        BlockState state = super.getPlacementState(context);
+        if (state == null)
+            return null;
         for (Direction direction : Iterate.directions) {
             state = state.setValue(byDirection(direction), true);
         }
-        world.setBlockAndUpdate(pos, state);
-        return super.updateCustomBlockEntityTag(pos, world, player, stack, state);
+        return state;
     }
 
 }

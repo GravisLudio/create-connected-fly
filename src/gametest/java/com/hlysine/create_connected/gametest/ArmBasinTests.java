@@ -22,8 +22,8 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.TagValueInput;
 
 /**
- * The two Create Fly arm bugs that {@code mixin/createfixes/ArmInteractionPoint*} and
- * {@code ArmUpstreamPointModeMixin} fix, on the setup a player hit: an arm taking from a basin
+ * Two Create Fly arm bugs, on the setup a player hit. Create Fly fixed the first itself (26.2-6.0.9-3);
+ * {@code ArmUpstreamPointModeMixin} fixes the second. An arm takes from a basin
  * into a smart chute filtered to granite, with a chest under the chute.
  */
 public class ArmBasinTests {

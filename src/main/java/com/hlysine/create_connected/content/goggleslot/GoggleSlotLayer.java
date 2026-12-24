@@ -58,10 +58,10 @@ public class GoggleSlotLayer extends RenderLayer<AvatarRenderState, PlayerModel>
         model.root().translateAndRotate(poseStack);
         model.getHead().translateAndRotate(poseStack);
         poseStack.translate(0.0F, -0.25F, 0.0F);
-        poseStack.mulPose(Axis.YP.rotationDegrees(180.0F));
+        poseStack.rotate(Axis.YP.rotationDegrees(180.0F));
         poseStack.scale(0.625F, -0.625F, -0.625F);
         if (!state.headEquipment.isEmpty()) {
-            poseStack.mulPose(Axis.ZP.rotationDegrees(180.0F));
+            poseStack.rotate(Axis.ZP.rotationDegrees(180.0F));
             poseStack.translate(0.0F, -0.25F, 0.0F);
         }
         ItemStackRenderState item = new ItemStackRenderState();
