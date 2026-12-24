@@ -36,6 +36,9 @@ Brings the port up to upstream 1.3.4, and runs on Create Fly 26.2-6.0.9-1, 6.0.9
 - **Items moved through an Inventory Access Port or an Inventory Bridge did not tell the inventory
   behind it that it had changed.** For an Item Vault that meant no comparator update and the vault
   not being marked for saving. It is told now.
+- **The Encased Chain Cogwheel had no shaft with Flywheel off** (its ends were black holes).
+- **Writing a clipboard page with more than four lines on a Dashboard** ran past the end of its text
+  and crashed. The lines that do not fit are left out.
 - **The Mechanical Arm fix from 1.3.3-mc26.2-3** (arms stalling on a basin) steps aside on Create
   Fly 6.0.9-3, which fixes it itself ([ZurrTum/Create-Fly#370](https://github.com/ZurrTum/Create-Fly/issues/370)),
   and still applies on older versions.
