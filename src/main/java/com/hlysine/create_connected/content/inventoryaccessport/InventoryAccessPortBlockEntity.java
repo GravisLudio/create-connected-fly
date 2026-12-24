@@ -12,8 +12,10 @@ import com.zurrtum.create.foundation.blockEntity.SmartBlockEntity;
 import com.zurrtum.create.api.behaviour.BlockEntityBehaviour;
 import com.zurrtum.create.foundation.blockEntity.behaviour.inventory.CapManipulationBehaviourBase;
 import com.zurrtum.create.foundation.blockEntity.behaviour.inventory.InvManipulationBehaviour;
+import com.zurrtum.create.foundation.blockEntity.behaviour.inventory.VersionedInventory;
 import com.zurrtum.create.catnip.math.BlockFace;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.Container;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
@@ -35,8 +37,9 @@ public class InventoryAccessPortBlockEntity extends SmartBlockEntity {
 
     // Resolving the neighbour on every slot access was the cost behind upstream #294; it only
     // changes when updateConnectedInventory runs, so that is what marks it dirty.
-    private ItemInventory cachedHandler;
+    private Container cachedHandler;
     private boolean handlerDirty = true;
+    private boolean capabilityDirty = true;
 
     public InventoryAccessPortBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -51,9 +54,12 @@ public class InventoryAccessPortBlockEntity extends SmartBlockEntity {
         updateConnectedInventory();
     }
 
-    /** Exposed through {@code ItemInventoryProvider} on the block. */
+    /**
+     * Exposed through {@code ItemInventoryProvider} on the block. Rebuilt when the target changes,
+     * because whether the port is a {@link VersionedInventory} depends on what it faces.
+     */
     public ItemInventory getItemInventory() {
-        if (itemCapability == null)
+        if (itemCapability == null || capabilityDirty)
             refreshCapability();
         return itemCapability;
     }
@@ -77,6 +83,7 @@ public class InventoryAccessPortBlockEntity extends SmartBlockEntity {
     public void updateConnectedInventory() {
         observedInventory.findNewCapability();
         handlerDirty = true;
+        capabilityDirty = true;
         boolean previouslyPowered = powered;
         assert level != null;
         powered = level.hasNeighborSignal(worldPosition);
@@ -111,20 +118,50 @@ public class InventoryAccessPortBlockEntity extends SmartBlockEntity {
         tag.putBoolean("Powered", powered);
     }
 
-    private ItemInventory getConnectedItemHandler() {
+    private Container getConnectedItemHandler() {
         if (powered) return null;
         if (handlerDirty) {
-            // The behaviour hands back a plain Container; only an ItemInventory can be forwarded.
-            cachedHandler = observedInventory.getInventory() instanceof ItemInventory handler
-                    && !(handler instanceof WrappedItemHandler) ? handler : null;
+            // Any Container: the handler below forwards only Container methods. This used to require
+            // an ItemInventory, which left a port facing a vanilla chest or barrel with 0 slots.
+            Container handler = observedInventory.getInventory();
+            cachedHandler = handler instanceof WrappedItemHandler ? null : handler;
             handlerDirty = false;
         }
         return cachedHandler;
     }
 
+    /**
+     * Upstream 1.3.4 (#321): facing a versioned inventory (an item vault), the port is versioned
+     * too, passing the vault's id and version through. Packagers, stock links and the like then
+     * skip a rescan while the version has not moved, as they do for the vault itself; behind a
+     * plain wrapper they rescanned every time. The class is picked per target, so a port facing
+     * anything else does not claim a version it cannot keep.
+     */
     private void refreshCapability() {
-        itemCapability = new InventoryAccessHandler();
+        capabilityDirty = false;
+        boolean versioned = getConnectedItemHandler() instanceof VersionedInventory;
+        if (itemCapability != null && (itemCapability instanceof VersionedInventory) == versioned)
+            return;
+        itemCapability = versioned ? new VersionedInventoryAccessHandler() : new InventoryAccessHandler();
         ItemHelper.invalidateInventoryCache(worldPosition);
+    }
+
+    private final class VersionedInventoryAccessHandler extends InventoryAccessHandler implements VersionedInventory {
+        /**
+         * Returned while the target is not versioned (between a change and the rebuild): never repeats,
+         * and starts below -1, the "nothing ignored" value VersionedInventoryTrackerBehaviour resets to.
+         */
+        private int unversioned = -1;
+
+        @Override
+        public int getVersion() {
+            return getConnectedItemHandler() instanceof VersionedInventory target ? target.getVersion() : --unversioned;
+        }
+
+        @Override
+        public int getId() {
+            return getConnectedItemHandler() instanceof VersionedInventory target ? target.getId() : -1;
+        }
     }
 
     /**
@@ -159,7 +196,7 @@ public class InventoryAccessPortBlockEntity extends SmartBlockEntity {
         @Override
         public int getContainerSize() {
             return preventRecursion(() -> {
-                ItemInventory handler = getConnectedItemHandler();
+                Container handler = getConnectedItemHandler();
                 return handler == null ? 0 : handler.getContainerSize();
             }, 0);
         }
@@ -167,7 +204,7 @@ public class InventoryAccessPortBlockEntity extends SmartBlockEntity {
         @Override
         public @NotNull ItemStack getItem(int slot) {
             return preventRecursion(() -> {
-                ItemInventory handler = getConnectedItemHandler();
+                Container handler = getConnectedItemHandler();
                 return handler == null ? ItemStack.EMPTY : handler.getItem(slot);
             }, ItemStack.EMPTY);
         }
@@ -175,9 +212,24 @@ public class InventoryAccessPortBlockEntity extends SmartBlockEntity {
         @Override
         public void setItem(int slot, @NotNull ItemStack stack) {
             preventRecursion(() -> {
-                ItemInventory handler = getConnectedItemHandler();
+                Container handler = getConnectedItemHandler();
                 if (handler != null)
                     handler.setItem(slot, stack);
+                return null;
+            }, null);
+        }
+
+        /**
+         * Create Fly's {@code Container} insert and extract change stacks in place and then call
+         * this. It has to reach the target: for an item vault it is what marks the blocks for saving,
+         * updates comparators and moves the version. ItemInventory's default does nothing.
+         */
+        @Override
+        public void setChanged() {
+            preventRecursion(() -> {
+                Container handler = getConnectedItemHandler();
+                if (handler != null)
+                    handler.setChanged();
                 return null;
             }, null);
         }
@@ -185,7 +237,7 @@ public class InventoryAccessPortBlockEntity extends SmartBlockEntity {
         @Override
         public int getMaxStackSize() {
             return preventRecursion(() -> {
-                ItemInventory handler = getConnectedItemHandler();
+                Container handler = getConnectedItemHandler();
                 return handler == null ? 0 : handler.getMaxStackSize();
             }, 0);
         }
@@ -193,7 +245,7 @@ public class InventoryAccessPortBlockEntity extends SmartBlockEntity {
         @Override
         public boolean canPlaceItem(int slot, @NotNull ItemStack stack) {
             return preventRecursion(() -> {
-                ItemInventory handler = getConnectedItemHandler();
+                Container handler = getConnectedItemHandler();
                 return handler != null && handler.canPlaceItem(slot, stack);
             }, false);
         }

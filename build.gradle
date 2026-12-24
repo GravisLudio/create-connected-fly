@@ -46,6 +46,17 @@ loom {
             vmArg "-Dfabric-api.gametest.report-file=${project.file('build/gametest/report.xml')}"
             runDir "build/gametest"
         }
+        // `gradlew runClientGameTest`: the REAL client, with a window. Builds a world, draws every block
+        // with Flywheel on and off, saves screenshots to build/run/clientGameTest/screenshots and exits.
+        // Do not start it while Minecraft is open: use tools/run-client-test.ps1, which checks first.
+        clientGameTest {
+            client()
+            name "Client Game Test"
+            source sourceSets.gametest
+            vmArg "-Dfabric.client.gametest"
+            vmArg "-Xmx2G"
+            runDir "build/run/clientGameTest"
+        }
     }
 }
 
@@ -174,8 +185,9 @@ dependencies {
     // jei_mod_plugin de fabric.mod.json, que es como JEI descubre plugins en Fabric.
     compileOnly "maven.modrinth:jei:${jei_version}"
 
-    // Not part of the fabric-api bundle: it is a dev-only module.
+    // Not part of the fabric-api bundle: they are dev-only modules.
     gametestImplementation fabricApi.module("fabric-gametest-api-v1", fabric_version)
+    gametestImplementation fabricApi.module("fabric-client-gametest-api-v1", fabric_version)
 }
 
 processResources {

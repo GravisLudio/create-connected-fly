@@ -1,5 +1,6 @@
 package com.hlysine.create_connected.content.inventorybridge;
 
+import com.hlysine.create_connected.content.inventoryaccessport.WrappedItemHandler;
 import net.minecraft.world.level.redstone.Orientation;
 
 import com.hlysine.create_connected.registries.CCBlockEntityTypes;
@@ -58,7 +59,9 @@ public class InventoryBridgeBlock extends Block
             BlockPos neighbour = context.getClickedPos().relative(face);
             // Was a capability lookup; Create Fly resolves inventories through ItemHelper, which
             // covers both block entities and vanilla WorldlyContainerHolder blocks.
-            if (ItemHelper.getInventory(context.getLevel(), neighbour, null) != null) {
+            // Upstream 1.3.4 (#316): do not face another port or bridge, only a real inventory.
+            Container inventory = ItemHelper.getInventory(context.getLevel(), neighbour, null);
+            if (inventory != null && !(inventory instanceof WrappedItemHandler)) {
                 preferredFacing = face;
                 break;
             }

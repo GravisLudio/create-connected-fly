@@ -32,3 +32,6 @@ libs
 /run-*
 # Python bytecode from tools/
 __pycache__/
+
+# game logs from tools run in the repo root
+/logs

@@ -1,6 +1,7 @@
 package com.hlysine.create_connected.mixin.sequencedgearshift;
 
 import com.hlysine.create_connected.registries.CCSequencerInstructions;
+import com.zurrtum.create.client.foundation.gui.AllGuiTextures;
 import com.zurrtum.create.content.kinetics.transmission.sequencer.Instruction;
 import com.zurrtum.create.client.content.kinetics.transmission.sequencer.SequencedGearshiftScreen;
 import com.zurrtum.create.content.kinetics.transmission.sequencer.SequencerInstructions;
@@ -10,6 +11,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.Vector;
 
@@ -59,6 +61,80 @@ public class SequencedGearshiftScreenMixin {
                 rowInputs.clear();
             }
             ci.cancel();
+        }
+    }
+
+    @Inject(method = "hasValueParameter(Lcom/zurrtum/create/content/kinetics/transmission/sequencer/SequencerInstructions;)Z", at = @At("HEAD"), cancellable = true)
+    private static void create_connected$hasValueParameter(SequencerInstructions def, CallbackInfoReturnable<Boolean> cir) {
+        if (def == CCSequencerInstructions.TURN_TIME) {
+            cir.setReturnValue(true);
+        } else if (def == CCSequencerInstructions.TURN_AWAIT || def == CCSequencerInstructions.LOOP) {
+            cir.setReturnValue(false);
+        }
+    }
+
+    @Inject(method = "hasSpeedParameter(Lcom/zurrtum/create/content/kinetics/transmission/sequencer/SequencerInstructions;)Z", at = @At("HEAD"), cancellable = true)
+    private static void create_connected$hasSpeedParameter(SequencerInstructions def, CallbackInfoReturnable<Boolean> cir) {
+        if (def == CCSequencerInstructions.TURN_AWAIT || def == CCSequencerInstructions.TURN_TIME) {
+            cir.setReturnValue(true);
+        } else if (def == CCSequencerInstructions.LOOP) {
+            cir.setReturnValue(false);
+        }
+    }
+
+    @Inject(method = "maxValue(Lcom/zurrtum/create/content/kinetics/transmission/sequencer/SequencerInstructions;)I", at = @At("HEAD"), cancellable = true)
+    private static void create_connected$maxValue(SequencerInstructions def, CallbackInfoReturnable<Integer> cir) {
+        if (def == CCSequencerInstructions.TURN_TIME) {
+            cir.setReturnValue(600);
+        } else if (def == CCSequencerInstructions.TURN_AWAIT || def == CCSequencerInstructions.LOOP) {
+            cir.setReturnValue(-1);
+        }
+    }
+
+    @Inject(method = "parameterKey(Lcom/zurrtum/create/content/kinetics/transmission/sequencer/SequencerInstructions;)Ljava/lang/String;", at = @At("HEAD"), cancellable = true)
+    private static void create_connected$parameterKey(SequencerInstructions def, CallbackInfoReturnable<String> cir) {
+        if (def == CCSequencerInstructions.TURN_TIME) {
+            cir.setReturnValue("gui.sequenced_gearshift.instruction.turn_time.duration");
+        } else if (def == CCSequencerInstructions.TURN_AWAIT || def == CCSequencerInstructions.LOOP) {
+            cir.setReturnValue("");
+        }
+    }
+
+    @Inject(method = "background(Lcom/zurrtum/create/content/kinetics/transmission/sequencer/SequencerInstructions;)Lcom/zurrtum/create/client/foundation/gui/AllGuiTextures;", at = @At("HEAD"), cancellable = true)
+    private static void create_connected$background(SequencerInstructions def, CallbackInfoReturnable<AllGuiTextures> cir) {
+        if (def == CCSequencerInstructions.TURN_AWAIT || def == CCSequencerInstructions.TURN_TIME) {
+            cir.setReturnValue(AllGuiTextures.SEQUENCER_INSTRUCTION);
+        } else if (def == CCSequencerInstructions.LOOP) {
+            cir.setReturnValue(AllGuiTextures.SEQUENCER_END);
+        }
+    }
+
+    @Inject(method = "shiftStep(Lcom/zurrtum/create/content/kinetics/transmission/sequencer/SequencerInstructions;)I", at = @At("HEAD"), cancellable = true)
+    private static void create_connected$shiftStep(SequencerInstructions def, CallbackInfoReturnable<Integer> cir) {
+        if (def == CCSequencerInstructions.TURN_TIME) {
+            cir.setReturnValue(20);
+        } else if (def == CCSequencerInstructions.TURN_AWAIT || def == CCSequencerInstructions.LOOP) {
+            cir.setReturnValue(-1);
+        }
+    }
+
+    @Inject(method = "defaultValue(Lcom/zurrtum/create/content/kinetics/transmission/sequencer/SequencerInstructions;)I", at = @At("HEAD"), cancellable = true)
+    private static void create_connected$defaultValue(SequencerInstructions def, CallbackInfoReturnable<Integer> cir) {
+        if (def == CCSequencerInstructions.TURN_TIME) {
+            cir.setReturnValue(10);
+        } else if (def == CCSequencerInstructions.TURN_AWAIT || def == CCSequencerInstructions.LOOP) {
+            cir.setReturnValue(-1);
+        }
+    }
+
+    @Inject(method = "formatValue(Lcom/zurrtum/create/content/kinetics/transmission/sequencer/SequencerInstructions;I)Ljava/lang/String;", at = @At("HEAD"), cancellable = true)
+    private static void create_connected$formatValue(SequencerInstructions def, int value, CallbackInfoReturnable<String> cir) {
+        if (def == CCSequencerInstructions.TURN_TIME) {
+            if (value >= 20) {
+                cir.setReturnValue((value / 20) + "s");
+                return;
+            }
+            cir.setReturnValue(value + "t");
         }
     }
 }

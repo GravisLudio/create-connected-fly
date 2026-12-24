@@ -9,10 +9,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 Versions numbered `<upstream>-mc26.2-N` are builds of the unofficial Fabric / Minecraft 26.2 port:
 `<upstream>` is the upstream release they are based on, and `N` counts the port's builds of it.
-`1.3.2-mc26.2-1` to `-6` sit on upstream 1.3.2; `1.3.3-mc26.2-1` onwards on 1.3.3. All of them
-need Minecraft 26.2, Fabric Loader, [Create Fly](https://github.com/ZurrTum/Create-Fly) 6.0.9-1
-and Java 25. Content original to the port is marked as such. Upstream's history continues below
-and is untouched.
+`1.3.2-mc26.2-1` to `-6` sit on upstream 1.3.2; `1.3.3-mc26.2-1` to `-4` on 1.3.3;
+`1.3.4-mc26.2-1` onwards on 1.3.4. All of them need Minecraft 26.2, Fabric Loader,
+[Create Fly](https://github.com/ZurrTum/Create-Fly) and Java 25: up to `1.3.3-mc26.2-4` Create Fly
+6.0.9-1 only, from `1.3.4-mc26.2-1` any of 6.0.9-1, -2 and -3. Content original to the port is
+marked as such. Upstream's history continues below and is untouched.
+
+## 1.3.4-mc26.2-1 - 2026-12-16
+
+Brings the port up to upstream 1.3.4, and runs on Create Fly 26.2-6.0.9-1, 6.0.9-2 and 6.0.9-3
+(the last two are Create Fly betas) -- one jar for all three.
+
+### Fixed
+
+- **The game crashed on start with Create Fly 6.0.9-2 or 6.0.9-3** (`NoClassDefFoundError:
+  EncasedCogVisual`). Create Fly removed a class the Encased Chain Cogwheel was drawn with; it has
+  its own now.
+- **A Kinetic Battery as a Mechanical Arm target** works with Create Fly 6.0.9-3, which changed how
+  arms hand items over. Older Create Fly versions keep working as before.
+- **Sequenced Gearshifts lost the instructions this mod adds** -- Turn Until Powered, Turn For Time
+  and Loop -- when the world was saved and loaded: they were written, but could not be read back.
+  Their fields in the gearshift's screen (a duration in seconds or ticks for Turn For Time, none for
+  the other two) are back as well.
+- **An Inventory Access Port in front of a vanilla chest, barrel or any other plain container showed
+  no slots** and moved nothing. It works with any inventory now, as the Inventory Bridge already did.
+- **Items moved through an Inventory Access Port or an Inventory Bridge did not tell the inventory
+  behind it that it had changed.** For an Item Vault that meant no comparator update and the vault
+  not being marked for saving. It is told now.
+- **The Mechanical Arm fix from 1.3.3-mc26.2-3** (arms stalling on a basin) steps aside on Create
+  Fly 6.0.9-3, which fixes it itself ([ZurrTum/Create-Fly#370](https://github.com/ZurrTum/Create-Fly/issues/370)),
+  and still applies on older versions.
+
+### From upstream 1.3.4
+
+- **Fluid Vessel boilers** show their gauges on every free side, not only the two ends (#307).
+- **Inventory Access Ports and Bridges** no longer turn to face another port or bridge when placed
+  (#316).
+- **Encased Chain Cogwheels** update their rotation when the shape of the chain changes (#320).
+- **Inventory Access Ports and Bridges in front of Item Vaults** let packagers, stock links and the
+  rest of Create's logistics skip rescanning while nothing changed, as they do for the vault itself
+  (#321). Done here on Create Fly's own versioned inventories.
+- **The vertical Brass Gearbox** item looked wrong (#322).
+- **New ponder** for the 6-way Gearbox.
+- Translation updates. (Upstream's Item Silo placement fix, #222, was already in this port.)
 
 ## 1.3.3-mc26.2-4 - 2026-10-08
 

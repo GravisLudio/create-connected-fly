@@ -53,7 +53,9 @@ public class InventoryAccessPortBlock extends DirectedDirectionalBlock
         Direction preferredFacing = null;
         for (Direction face : context.getNearestLookingDirections()) {
             BlockPos neighbour = context.getClickedPos().relative(face);
-            if (ItemHelper.getInventory(context.getLevel(), neighbour, null) != null) {
+            // Upstream 1.3.4 (#316): do not face another port or bridge, only a real inventory.
+            Container inventory = ItemHelper.getInventory(context.getLevel(), neighbour, null);
+            if (inventory != null && !(inventory instanceof WrappedItemHandler)) {
                 preferredFacing = face;
                 break;
             }

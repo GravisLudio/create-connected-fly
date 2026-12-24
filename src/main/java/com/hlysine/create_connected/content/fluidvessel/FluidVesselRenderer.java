@@ -149,22 +149,22 @@ public class FluidVesselRenderer implements BlockEntityRenderer<FluidVesselBlock
         state.boilerTranslateX = axis == Axis.X ? be.getHeight() / 2f : be.getWidth() / 2f;
         state.boilerTranslateZ = axis == Axis.Z ? be.getHeight() / 2f : be.getWidth() / 2f;
 
-        // The old chain read `.uncenter().translate(width/2 - 6/16, 0, 0)`; uncenter is a -0.5 shift
-        // on each axis, which folds into the one translate the submit phase does.
-        float gaugeOffsetX = be.getWidth() / 2f - 6 / 16f - 0.5f;
         Quaternionf dialRotation =
                 KineticBlockEntityRenderer.getXRotateAngle(-145 * be.boiler.gauge.getValue(tickProgress) + 90);
 
+        // Upstream 1.3.4 (#307): a gauge on every unoccluded side, not just the two along the axis.
+        // Along the axis the vessel is `height` long, across it `width`, so the offset follows suit.
         for (Direction d : Iterate.horizontalDirections) {
             if (be.boiler.occludedDirections[d.get2DDataValue()])
                 continue;
-            if (d.getAxis() != axis)
-                continue;
 
+            // The old chain read `.uncenter().translate(size/2 - 6/16, 0, 0)`; uncenter is a -0.5
+            // shift on each axis, which folds into the one translate the submit phase does.
+            float size = d.getAxis() == axis ? be.getHeight() : be.getWidth();
             state.gauges.add(new GaugeRenderState(
                     KineticBlockEntityRenderer.getUpRotateAngle(-d.toYRot() - 90),
                     dialRotation,
-                    gaugeOffsetX,
+                    size / 2f - 6 / 16f - 0.5f,
                     CachedBuffers.partial(AllPartialModels.BOILER_GAUGE, state.blockState)
                             .cardinalLighting(cardinalLighting).light(state.lightCoords).extractRenderState(),
                     CachedBuffers.partial(AllPartialModels.BOILER_GAUGE_DIAL, state.blockState)

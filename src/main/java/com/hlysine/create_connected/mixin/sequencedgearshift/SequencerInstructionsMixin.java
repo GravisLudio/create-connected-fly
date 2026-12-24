@@ -1,6 +1,8 @@
 package com.hlysine.create_connected.mixin.sequencedgearshift;
 
+import com.mojang.serialization.Codec;
 import com.zurrtum.create.content.kinetics.transmission.sequencer.SequencerInstructions;
+import net.minecraft.util.StringRepresentable;
 import org.spongepowered.asm.mixin.*;
 import org.spongepowered.asm.mixin.gen.Invoker;
 import org.spongepowered.asm.mixin.injection.At;
@@ -37,6 +39,11 @@ public class SequencerInstructionsMixin {
     @Mutable
     private static SequencerInstructions[] $VALUES;
 
+    @Shadow
+    @Final
+    @Mutable
+    public static Codec<SequencerInstructions> CODEC;
+
     @Unique
     private static final SequencerInstructions TURN_AWAIT = create_connected$addMember("TURN_AWAIT");
     @Unique
@@ -60,6 +67,8 @@ public class SequencerInstructionsMixin {
         SequencerInstructions instruction = create_connected$invokeInit(internalName, instructions.get(instructions.size() - 1).ordinal() + 1);
         instructions.add(instruction);
         $VALUES = instructions.toArray(new SequencerInstructions[0]);
+        // Refresh CODEC after appending enum constants because Create Fly calls fromEnum in <clinit> before mixin initializers run.
+        CODEC = StringRepresentable.fromEnum(SequencerInstructions::values);
         return instruction;
     }
 
@@ -73,9 +82,4 @@ public class SequencerInstructionsMixin {
             cir.setReturnValue(false);
         }
     }
-
-    // formatValue used to live here, as SequencerInstructions.formatValue(int). Create Fly moved it
-    // to SequencedGearshiftScreen.formatValue(SequencerInstructions, int) along with the rest of the
-    // display data, so there is nothing left on this class to inject into. TURN_TIME's "10s"/"5t"
-    // rendering has to be reinstated over there; its default branch prints the raw tick count.
 }

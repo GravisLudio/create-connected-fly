@@ -5,6 +5,7 @@ import com.zurrtum.create.content.kinetics.base.KineticBlockEntity;
 import com.zurrtum.create.content.kinetics.chainDrive.ChainDriveBlock;
 import com.zurrtum.create.content.kinetics.simpleRelays.ICogWheel;
 import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class ChainCogwheelBlock extends ChainDriveBlock implements ICogWheel {
     public ChainCogwheelBlock(Properties properties) {
@@ -14,5 +15,24 @@ public class ChainCogwheelBlock extends ChainDriveBlock implements ICogWheel {
     @Override
     public BlockEntityType<? extends KineticBlockEntity> getBlockEntityType() {
         return CCBlockEntityTypes.ENCASED_CHAIN_COGWHEEL.get();
+    }
+
+    // Upstream 1.3.4 (#320): a change in the chain's shape must rebuild the kinetic network.
+    @Override
+    protected boolean areStatesKineticallyEquivalent(BlockState oldState, BlockState newState) {
+        if (!super.areStatesKineticallyEquivalent(oldState, newState))
+            return false;
+        return !chainShapeChanged(oldState, newState);
+    }
+
+    private static boolean chainShapeChanged(BlockState previous, BlockState current) {
+        if (!(current.getBlock() instanceof ChainCogwheelBlock) || !previous.is(current.getBlock())) {
+            return false;
+        }
+        ChainDriveBlock.Part previousPart = previous.getValue(ChainDriveBlock.PART);
+        ChainDriveBlock.Part currentPart = current.getValue(ChainDriveBlock.PART);
+        return previousPart != currentPart || (currentPart != ChainDriveBlock.Part.NONE
+                && previous.getValue(ChainDriveBlock.CONNECTED_ALONG_FIRST_COORDINATE)
+                != current.getValue(ChainDriveBlock.CONNECTED_ALONG_FIRST_COORDINATE));
     }
 }

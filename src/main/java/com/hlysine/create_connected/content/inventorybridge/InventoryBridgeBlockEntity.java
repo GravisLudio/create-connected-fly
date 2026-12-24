@@ -13,6 +13,8 @@ import com.zurrtum.create.foundation.blockEntity.behaviour.filtering.ServerFilte
 import com.zurrtum.create.foundation.blockEntity.behaviour.filtering.ServerSidedFilteringBehaviour;
 import com.zurrtum.create.foundation.blockEntity.behaviour.inventory.CapManipulationBehaviourBase;
 import com.zurrtum.create.foundation.blockEntity.behaviour.inventory.InvManipulationBehaviour;
+import com.zurrtum.create.foundation.blockEntity.behaviour.inventory.VersionedInventory;
+import com.zurrtum.create.foundation.item.ItemHelper;
 import com.zurrtum.create.catnip.math.BlockFace;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -50,6 +52,7 @@ public class InventoryBridgeBlockEntity extends SmartBlockEntity {
     private Container cachedPositiveHandler;
     private boolean negativeHandlerDirty = true;
     private boolean positiveHandlerDirty = true;
+    private boolean capabilityDirty = true;
 
     public InventoryBridgeBlockEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
         super(type, pos, state);
@@ -74,7 +77,7 @@ public class InventoryBridgeBlockEntity extends SmartBlockEntity {
      * {@link InventoryBridgeBlock} now and this just hands over the handler.
      */
     public ItemInventory getItemInventory() {
-        if (itemCapability == null)
+        if (itemCapability == null || capabilityDirty)
             refreshCapability();
         return itemCapability;
     }
@@ -124,6 +127,7 @@ public class InventoryBridgeBlockEntity extends SmartBlockEntity {
         positiveInventory.findNewCapability();
         negativeHandlerDirty = true;
         positiveHandlerDirty = true;
+        capabilityDirty = true;
         boolean previouslyPowered = powered;
         powered = level.hasNeighborSignal(worldPosition);
         if (powered != previouslyPowered) {
@@ -165,8 +169,8 @@ public class InventoryBridgeBlockEntity extends SmartBlockEntity {
         if (powered) return null;
         if (negativeHandlerDirty) {
             Container handler = negativeInventory.getInventory();
-            // Guard against bridging a bridge, which would recurse across a chain of them.
-            cachedNegativeHandler = handler instanceof InventoryBridgeHandler ? null : handler;
+            // Guard against bridging a bridge or a port, which would recurse across a chain of them.
+            cachedNegativeHandler = handler instanceof WrappedItemHandler ? null : handler;
             negativeHandlerDirty = false;
         }
         return cachedNegativeHandler;
@@ -176,20 +180,54 @@ public class InventoryBridgeBlockEntity extends SmartBlockEntity {
         if (powered) return null;
         if (positiveHandlerDirty) {
             Container handler = positiveInventory.getInventory();
-            cachedPositiveHandler = handler instanceof InventoryBridgeHandler ? null : handler;
+            cachedPositiveHandler = handler instanceof WrappedItemHandler ? null : handler;
             positiveHandlerDirty = false;
         }
         return cachedPositiveHandler;
     }
 
+    /**
+     * Upstream 1.3.4 (#321): between two versioned inventories (two item vaults) the bridge is
+     * versioned too -- the sum of both versions, and an id made from both -- so Create's trackers
+     * can skip a rescan while neither side has changed. With anything else on either side it
+     * claims no version. See InventoryAccessPortBlockEntity.refreshCapability.
+     */
     private void refreshCapability() {
-        itemCapability = new InventoryBridgeHandler();
+        capabilityDirty = false;
+        boolean versioned = getNegativeHandler() instanceof VersionedInventory
+                && getPositiveHandler() instanceof VersionedInventory;
+        if (itemCapability != null && (itemCapability instanceof VersionedInventory) == versioned)
+            return;
+        itemCapability = versioned ? new VersionedInventoryBridgeHandler() : new InventoryBridgeHandler();
+        ItemHelper.invalidateInventoryCache(worldPosition);
+    }
+
+    private final class VersionedInventoryBridgeHandler extends InventoryBridgeHandler implements VersionedInventory {
+        /** As in InventoryAccessPortBlockEntity: never repeats, and starts below the tracker's -1. */
+        private int unversioned = -1;
+
+        @Override
+        public int getVersion() {
+            if (getNegativeHandler() instanceof VersionedInventory negative
+                    && getPositiveHandler() instanceof VersionedInventory positive)
+                return negative.getVersion() + positive.getVersion();
+            return --unversioned;
+        }
+
+        @Override
+        public int getId() {
+            if (getNegativeHandler() instanceof VersionedInventory negative
+                    && getPositiveHandler() instanceof VersionedInventory positive)
+                return -negative.getId() - positive.getId();
+            return -1;
+        }
     }
 
     /**
      * Exposes the two neighbouring inventories as one, applying the directional filters.
      * <p>
-     * Was a Forge {@code WrappedItemHandler}. Create Fly's {@link ItemInventory} extends vanilla
+     * Upstream's Forge handler. It is still a {@link WrappedItemHandler} (an {@link ItemInventory}), the mark that
+     * keeps ports and bridges from treating each other as real inventories. {@code ItemInventory} extends vanilla
      * {@link net.minecraft.world.Container} instead, which has no insert/extract pair and no
      * {@code simulate} flag -- so the old {@code insertItem}/{@code extractItem} split into a check
      * ({@link #canPlaceItem}) and a write ({@link #setItem}).
@@ -199,7 +237,7 @@ public class InventoryBridgeBlockEntity extends SmartBlockEntity {
      * {@link #getItem} via {@code ItemInventory}'s default {@code removeItem}, so filtering once in
      * {@code getItem} covers reads and extraction alike.
      */
-    private class InventoryBridgeHandler implements ItemInventory {
+    private class InventoryBridgeHandler implements WrappedItemHandler {
 
         // Upstream (#294) swapped this for one static flag shared by every instance. Kept as a
         // ThreadLocal here: in singleplayer the client and the integrated server are separate
@@ -324,9 +362,20 @@ public class InventoryBridgeBlockEntity extends SmartBlockEntity {
             }, 0);
         }
 
+        /**
+         * Create Fly's {@code Container} insert and extract change stacks in place and then call
+         * this, so it has to reach both sides: for an item vault it is what marks the blocks for
+         * saving, updates comparators and moves the version. It used to mark only the bridge.
+         */
         @Override
         public void setChanged() {
-            InventoryBridgeBlockEntity.this.setChanged();
+            preventRecursion(() -> {
+                Container negative = getNegativeHandler();
+                Container positive = getPositiveHandler();
+                if (negative != null) negative.setChanged();
+                if (positive != null) positive.setChanged();
+                return null;
+            }, null);
         }
     }
 }

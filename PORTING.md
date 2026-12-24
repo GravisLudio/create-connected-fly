@@ -49,10 +49,10 @@ Every number in this document was produced by running the tool, not estimated.
 | Modrinth | https://modrinth.com/mod/create-connected-fly-port |
 | CurseForge | project 1651260 -- https://authors.curseforge.com/#/projects/1651260/files |
 | Releases | Publish on GitHub, CurseForge and Modrinth with the **same number and the same jar**. Before numbering a release, list what each one already has: a `1.3.3-mc26.2-2` went to CurseForge on 2026-09-27 without being recorded here, and a different `-2` nearly went to GitHub. As of 2026-10-04 all three have `1.3.3-mc26.2-3`; Modrinth skipped from `1.3.2-mc26.2-2` to it, and its changelog covers the gap. The page text of both is `docs/description.md` (CurseForge's copy links to CurseForge instead of Modrinth); edit it there first, then paste. |
-| Local path | `C:\Users\GravisLudio\dev\create-connected-fly` |
+| Local path | `E:\DEV\create connected` (moved from `C:\Users\GravisLudio\dev\create-connected-fly` on 2026-09-28) |
 | Upstream remote | `upstream` → `hlysine/create_connected` |
 | Branch | `main` |
-| Reference clones | `C:\Users\GravisLudio\dev\_reference\{Create-Fly, create-connected-fabric}` |
+| Reference clones | `E:\DEV\_upstream\create-fly-26.2` (Create Fly, all 26.2/26.3 tags; a `blob:none` partial clone, so the first `git grep` over a tag downloads blobs and is slow) |
 | Licence | AGPL-3.0 **plus additional terms** at the end of `LICENSE` — distinct name and icon, link back to the original, handle your own issues. All met; re-check after any rename or icon change. |
 
 ### Testing, and the half that was nearly missed
@@ -76,11 +76,11 @@ Same for sides: `runServer` is a thirty-second test that no amount of singleplay
 ### Environment
 
 - **JDK 25** required (Create Fly demands it). Installed at `C:\Program Files\Eclipse Adoptium\jdk-25.0.4.7-hotspot`, pointed at via `org.gradle.java.home` in `gradle.properties` so the system `JAVA_HOME` can stay on 21.
-- Gradle 9.4.1, Fabric Loom 1.16.3, MC 26.2-rc-2, fabric-api 0.152.0, Create Fly 6.0.9-1.
+- Gradle 9.4.1, Fabric Loom 1.16.3, MC 26.2, fabric-api 0.152.0, compiled against Create Fly 26.2-6.0.9-3 and run on 6.0.9-1, -2 and -3 (see *One jar for three Create Fly builds*).
 - Everything is cached. **Compiling needs no network.** Do not run `--refresh-dependencies` on a flaky connection — that is the one command that revalidates against remote repos. Adding a new `fabricApi.module(...)` line does need the network once, to fetch that module.
 
 ```bash
-cd C:\Users\GravisLudio\dev\create-connected-fly && .\gradlew.bat build
+cd "E:\DEV\create connected"; .\gradlew.bat build
 ```
 
 ---
@@ -888,8 +888,68 @@ Everything up to upstream `c9eb8382`, the 1.3.3 bump. Adapted, not copied:
 - **The bridge no longer re-broadcasts neighbour updates**, as upstream dropped it in the same
   commit. That also removed the 26.2 re-entrancy guard (`propagating`) that bounded the broadcast.
 
-Not ported: `6495b7e1`, a ponder scene for the six-way gearbox, which is after 1.3.3 and in no
-upstream release yet.
+Not ported then: `6495b7e1`, a ponder scene for the six-way gearbox, which was after 1.3.3. It is
+in 1.3.4, below.
+
+### 1.3.4 (ported 2026-12-16 as `1.3.4-mc26.2-1`)
+
+Upstream tag `1.3.4-mc1.21.1` (2026-11-28). Taken or adapted:
+
+- **#222 silo counting**: already here -- this port fixed it first (*the silo item counted a
+  vertical plane*). Nothing to do.
+- **#307 fluid vessel gauges** (`FluidVesselRenderer`): every horizontal side gets a gauge, offset
+  by the vessel's height along its axis and its width across it.
+- **#316 placement**: ports and bridges only attach to an inventory that is not itself a
+  `WrappedItemHandler`. **The bridge's handler had lost that marker in the port** (it implemented
+  `ItemInventory`), so the bridge's own recursion guards, which also test for it, never fired for a
+  bridge-to-bridge chain. It implements `WrappedItemHandler` again.
+- **#320 chain cogwheel**: `areStatesKineticallyEquivalent` treats a change of chain shape as a
+  kinetic change.
+- **#321 versioned proxy**: upstream's NeoForge `VersionedInventory` wrapper becomes Create Fly's own
+  `VersionedInventory` (`getVersion`/`getId`, present in 6.0.9-1, -2 and -3).
+  `VersionedInventoryAccessHandler` and `VersionedInventoryBridgeHandler` are chosen only when the
+  target (both sides, for the bridge) is versioned; otherwise the plain handler, whose version
+  counts down from -1 so trackers never see it unchanged. Create Fly caches inventories in
+  `ItemHelper`, so switching handler class calls `ItemHelper.invalidateInventoryCache`.
+  - **Port bug found here: `setChanged` was not forwarded.** Create Fly's `Container.insert` mixin
+    ends with `setChanged()` on the inventory it wrote to -- the port or the bridge -- and theirs
+    only marked themselves. The vault's `setChanged` is what bumps its version, updates comparators
+    and marks it for saving, so all three were missing. Both now forward it (the bridge to both
+    sides, inside its recursion guard).
+  - **Port bug found here: an access port only forwarded to `ItemInventory`.** A vanilla chest is a
+    plain `Container`, so a port facing one had zero slots. Widened to `Container`.
+- **#322** vertical brass gearbox item model, and the **six-way gearbox ponder**: the scene was
+  copied with imports remapped to Create Fly's ponder API; `tools/ponder-nbt.py check` round-trips
+  the new `.nbt` byte for byte and `legacy` finds nothing to convert.
+- **Translations**: upstream's values for all 34 lang files, with the three port-only keys
+  (`gui.create_connected.goggle_slot`, `...goggle_slot.hint`, `block.create_connected.linked_pale_oak_button`)
+  appended back.
+
+### One jar for three Create Fly builds (2026-12-16)
+
+Players are spread over Create Fly 26.2-rc-2-6.0.9-1 (the release), 6.0.9-2 and 6.0.9-3 (betas).
+`1.3.3-mc26.2-4` crashed on -2 and -3 at start: `EncasedCogVisual` was removed in -2. From
+`1.3.4-mc26.2-1` one jar runs on all three:
+
+- **`ChainCogwheelVisual`** is the port's own copy of the small-cog branch of the removed visual.
+- **The arm point API changed in -3.** `insert(arm, stack, boolean)` became `countSpace(arm, stack,
+  int)` + `int insert(arm, stack, int)` with a protected `dropItem` field for leftovers.
+  `KineticBatteryInteractionPoint` implements the new pair **and keeps the old method without
+  `@Override`**: the JVM dispatches by name and descriptor, so -1/-2 call the old one and -3 the new
+  ones. The new `insert` writes `dropItem`, a field -1/-2 do not have; that is safe only because
+  those versions never call it (field resolution is lazy, at first execution).
+- **The arm extract fix is gated** (see *Other Create Fly bugs fixed from here*).
+- **`tools/check-binary-compat.py <mod.jar> <create-fly.jar> [--also <minecraft-merged.jar>]`**
+  resolves every class, field and method reference the mod makes into `com/zurrtum/` against a
+  given Create Fly jar, walking superclasses and interfaces through the mod's own classes too
+  (javac names the subclass, `this.dropItem`, not the declaring class). Results, 2026-12-16: 0
+  unresolved on -3; on -1 and -2 exactly one, `KineticBatteryInteractionPoint.dropItem`, the case
+  above. Checked that it catches a real break: `1.3.3-mc26.2-3` against -3 reports
+  `EncasedCogVisual`. Run it against each supported Create Fly jar before every release; it does
+  not see mixin targets, which `runGametest` on each version does.
+- Jars: -1 in `curseforge\minecraft\Instances\PRUEBAS DE MODS\mods`, -2 and -3 in the Gradle
+  cache (`modules-2/files-2.1/maven.modrinth/create-fly/`); Minecraft's in
+  `.gradle\caches\fabric-loom\26.2\minecraft-merged.jar`.
 
 ### Create: Dragons Plus compat, restored 2026-09-27
 
@@ -1008,7 +1068,12 @@ Fly fixes that line.
   `stack -> true`, so every slot reported the first non-empty stack and the arm stalled when that
   stack had no target (a basin with leftover quartz ahead of finished granite, reported 2026-10-04).
   Takes the item in the requested slot instead. Note Create *does* let arms take basin inputs; do not
-  "fix" this by hiding the basin's input slots.
+  "fix" this by hiding the basin's input slots. **Create Fly 6.0.9-3 fixed it itself**
+  ([ZurrTum/Create-Fly#370](https://github.com/ZurrTum/Create-Fly/issues/370)) by replacing the
+  method, so the mixin is gated: `MixinPlugin.ONLY_WHILE_TARGET_HAS` skips it when the target class
+  has no `extract(ArmBlockEntity, int, int, boolean)`, and logs that it did. Without the gate
+  `defaultRequire: 1` would crash the game on start. `ArmBasinTests` passes on -3 with the mixin
+  skipped, which is the evidence Create Fly's fix is equivalent.
 - `ArmUpstreamPointModeMixin` -- Create writes an arm point's `Mode` with `NBTHelper.writeEnum`
   (`"TAKE"`), Create Fly decodes it with `StringRepresentable.fromEnum` (`"take"` only) and drops the
   point. Lowercases the modes at the end of `ArmBlockEntity.read` -- at `RETURN`, not `TAIL`, because
@@ -1020,6 +1085,8 @@ Fly fixes that line.
   `Matrix3f.rotate`/`Matrix4f.rotate` for the items: any south-facing crafting blueprint holding a
   recipe crashed every client in range (three CRETORIA crash reports, 2026-10-08). Wraps those
   rotations and skips a null one. Client-only, so no game test covers it -- checked in game.
+  Create Fly 6.0.9-3 fixed it too; the wrap still applies there and is harmless (nothing null to
+  skip), so it is not gated. Drop it when 6.0.9-1 support is dropped.
 
 This is the last Create Fly fix that goes into Connected (the user's call, 2026-10-08): later ones
 go to a separate hotfix mod of Gravis's own, so they do not depend on Connected being installed.
@@ -1036,12 +1103,28 @@ The tests are their own source set and mod (`create_connected_gametest`), so non
 released jar. No EULA is needed: Fabric starts a `GameTestServer`, not a dedicated server.
 
 - `ArmBasinTests` -- the two arm fixes above, on the setup a player hit.
+- `InventoryVersionTests` -- an Inventory Access Port facing an Item Vault reports the vault's
+  version and id and moves them when items go through; one facing a vanilla chest works and is not
+  versioned; a bridge between two vaults is versioned. Written for upstream #321, and on the way it
+  found two port bugs (no `setChanged` forwarding, no slots on a plain `Container`).
+- `SequencerInstructionCodecTests` -- the three instructions Connected adds to the Sequenced
+  Gearshift save and read back through `Instruction.CODEC`. Fails without the `CODEC` refresh in
+  `SequencerInstructionsMixin` (checked 2026-12-16: `Unknown element name:turn_await`).
 - `KineticSourceTests` -- every Create/Connected block with a shaft face, driven from that face by a
   creative motor (control), a kinetic battery touching it, a battery behind a shaft, and a battery
   facing away. Table in `build/gametest/kinetic-sources.md`. First run (2026-10-04): 94 machine faces
   turn for all three, none turns for a battery facing away -- the battery only drives through its
   front while discharging (`getRotationSpeedModifier`, same as upstream), which is what a player
   saw as "the battery does not drive a deployer it touches".
+
+**The real-client test** (`ConnectedClientTests`, run by `tools/run-client-test.ps1`, which refuses
+while Minecraft is open or free RAM is under 3000 MB) starts the actual client on the real Create
+Fly, places every Connected block with a block entity, opens a Sequenced Gearshift screen holding
+Connected's three instructions, and draws everything with Flywheel on and then off. Markers
+`[CC-TEST]` in the log are the verdict, screenshots land in `build/run/clientGameTest/screenshots`.
+It needs Minecraft's assets: if `downloadAssets` fails offline, run it once online. About a minute.
+The script deletes the previous `latest.log` first; before 2026-12-16 a run that failed in Gradle
+reported the last run's log as if it were its own.
 
 Traps met writing them: a smart chute's *default* state is `powered=true` (placement recomputes it,
 `setBlock` does not), and a powered smart chute accepts nothing. The arm and the mixer have no shaft
