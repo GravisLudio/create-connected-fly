@@ -15,7 +15,7 @@ Versions numbered `<upstream>-mc26.2-N` are builds of the unofficial Fabric / Mi
 6.0.9-1 only, from `1.3.4-mc26.2-1` any of 6.0.9-1, -2 and -3. Content original to the port is
 marked as such. Upstream's history continues below and is untouched.
 
-## 1.3.4-mc26.2-1 - 2026-12-16
+## 1.3.4-mc26.2-1 - 2026-12-24
 
 Brings the port up to upstream 1.3.4, and runs on Create Fly 26.2-6.0.9-1, 6.0.9-2 and 6.0.9-3
 (the last two are Create Fly betas) -- one jar for all three.
@@ -38,7 +38,7 @@ Brings the port up to upstream 1.3.4, and runs on Create Fly 26.2-6.0.9-1, 6.0.9
   not being marked for saving. It is told now.
 - **The Encased Chain Cogwheel had no shaft with Flywheel off** (its ends were black holes).
 - **Writing a clipboard page with more than four lines on a Dashboard** ran past the end of its text
-  and crashed. The lines that do not fit are left out.
+  and could crash the game. The lines that do not fit are left out.
 - **The Mechanical Arm fix from 1.3.3-mc26.2-3** (arms stalling on a basin) steps aside on Create
   Fly 6.0.9-3, which fixes it itself ([ZurrTum/Create-Fly#370](https://github.com/ZurrTum/Create-Fly/issues/370)),
   and still applies on older versions.
