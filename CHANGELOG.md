@@ -21,7 +21,7 @@ need Create Fly 26.3-6.0.9-3 or newer. A 26.2 jar does not run on 26.3, nor the 
 ## 1.3.4-mc26.3-1 - 2026-12-24
 
 First build for **Minecraft 26.3**, a beta like the Create Fly 26.3-6.0.9-3 it needs. Same content as
-`1.3.4-mc26.2-1`, below. **Back up your world before opening a 26.2 world in 26.3**: that upgrade has
+`1.3.4-mc26.2-2`, below. **Back up your world before opening a 26.2 world in 26.3**: that upgrade has
 been tested on block data, not yet on a whole world.
 
 ### Added
@@ -36,6 +36,18 @@ been tested on block data, not yet on a whole world.
   other two stay: arms losing their targets in schematics made with Create, and the Schematicannon
   eating a whole stack of books for one checklist.
 - Shear Pins keep their bracket when a 26.2 world is opened in 26.3.
+
+## 1.3.4-mc26.2-2 - 2026-12-24
+
+Looks only; nothing changes for worlds. Runs on Create Fly 26.2-6.0.9-1, 6.0.9-2 and 6.0.9-3.
+
+### Fixed
+
+- **The four clutches, the Brake and the Inverted Gearshift looked like Create's own clutch and
+  gearshift on Create Fly 6.0.9-2 and 6.0.9-3**, so they could not be told apart. Create Fly renamed
+  the texture slot their models fill in.
+- **Encased Chain Cogwheels placed side by side had magenta faces on Create Fly 6.0.9-2 and
+  6.0.9-3.** They used two Create textures that are gone there.
 
 ## 1.3.4-mc26.2-1 - 2026-12-24
 

@@ -1,0 +1,14 @@
+{
+  "sources": [
+    {
+      "type": "single",
+      "resource": "create:block/encased_chain_drive_1",
+      "sprite": "create_connected:block/encased_chain_drive_end"
+    },
+    {
+      "type": "single",
+      "resource": "create:block/encased_chain_drive_2",
+      "sprite": "create_connected:block/encased_chain_drive_middle"
+    }
+  ]
+}
