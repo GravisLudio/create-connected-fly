@@ -15,6 +15,18 @@ Versions numbered `<upstream>-mc26.2-N` are builds of the unofficial Fabric / Mi
 6.0.9-1 only, from `1.3.4-mc26.2-1` any of 6.0.9-1, -2 and -3. Content original to the port is
 marked as such. Upstream's history continues below and is untouched.
 
+## 1.3.4-mc26.2-2 - 2026-12-24
+
+Looks only; nothing changes for worlds. Runs on Create Fly 26.2-6.0.9-1, 6.0.9-2 and 6.0.9-3.
+
+### Fixed
+
+- **The four clutches, the Brake and the Inverted Gearshift looked like Create's own clutch and
+  gearshift on Create Fly 6.0.9-2 and 6.0.9-3**, so they could not be told apart. Create Fly renamed
+  the texture slot their models fill in.
+- **Encased Chain Cogwheels placed side by side had magenta faces on Create Fly 6.0.9-2 and
+  6.0.9-3.** They used two Create textures that are gone there.
+
 ## 1.3.4-mc26.2-1 - 2026-12-24
 
 Brings the port up to upstream 1.3.4, and runs on Create Fly 26.2-6.0.9-1, 6.0.9-2 and 6.0.9-3

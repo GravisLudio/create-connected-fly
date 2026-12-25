@@ -6,6 +6,7 @@ import com.hlysine.create_connected.registries.CCSequencerInstructions;
 import com.zurrtum.create.AllBlocks;
 import com.zurrtum.create.client.catnip.gui.ScreenOpener;
 import com.zurrtum.create.client.content.kinetics.transmission.sequencer.SequencedGearshiftScreen;
+import com.zurrtum.create.content.kinetics.chainDrive.ChainDriveBlock;
 import com.zurrtum.create.content.kinetics.transmission.sequencer.Instruction;
 import com.zurrtum.create.content.kinetics.transmission.sequencer.InstructionSpeedModifiers;
 import com.zurrtum.create.content.kinetics.transmission.sequencer.SequencedGearshiftBlockEntity;
@@ -18,14 +19,17 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 import java.nio.charset.StandardCharsets;
@@ -34,6 +38,8 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.Vector;
 
 /**
@@ -58,6 +64,13 @@ public class ConnectedClientTests implements FabricClientGameTest {
     private static final int COGWHEEL_Z = 0;
     private static final int GALLERY_Z = 5;
     private static final int GALLERY_COLUMNS = 12;
+    private static final int ROW_X = 9;
+    private static final int ROW_Z = -1;
+    /** Blocks that only differ from Create's clutch and gearshift in the texture on their sides. */
+    private static final Set<String> OWN_SIDE_TEXTURE = Set.of("brake", "centrifugal_clutch", "freewheel_clutch",
+            "inverted_clutch", "inverted_gearshift", "overstress_clutch");
+    private static final Set<String> OTHER_MODS_CATALYSTS = Set.of("fan_ending_catalyst_dragons_breath", "fan_enriched_catalyst",
+            "fan_glooming_catalyst", "fan_soul_stripping_catalyst", "fan_transmutation_catalyst");
     private static final String OFF_BACKEND = "flywheel:off";
 
     private final List<String> failures = new ArrayList<>();
@@ -91,7 +104,9 @@ public class ConnectedClientTests implements FabricClientGameTest {
             server.runCommand("fill -4 " + FLOOR + " -6 28 " + FLOOR + " 26 stone");
 
             step("place the chain cogwheels", () -> placeCogwheels(server));
+            step("place a joined row of chain cogwheels", () -> placeCogwheelRow(server));
             step("place the gallery", () -> placeGallery(server));
+            step("every block state wears its own textures", () -> checkSprites(context));
             context.waitTicks(40);
 
             step("sequenced gearshift screen with Connected's instructions", () -> openGearshiftScreen(context, server));
@@ -132,6 +147,58 @@ public class ConnectedClientTests implements FabricClientGameTest {
                 x += 3;
             }
         });
+    }
+
+    /** Three chain cogwheels side by side: the end and middle parts have models of their own. */
+    private void placeCogwheelRow(TestServerContext server) throws Exception {
+        List<String> parts = server.computeOnServer(s -> {
+            ServerLevel level = s.overworld();
+            BlockState cog = CCBlocks.ENCASED_CHAIN_COGWHEEL.get().defaultBlockState().setValue(BlockStateProperties.AXIS, Direction.Axis.Y);
+            for (int i = 0; i < 3; i++) {
+                BlockPos pos = new BlockPos(ROW_X + i, FLOOR + 1, ROW_Z);
+                level.setBlockAndUpdate(pos, Block.updateFromNeighbourShapes(cog, level, pos));
+            }
+            List<String> found = new ArrayList<>();
+            for (int i = 0; i < 3; i++)
+                found.add(level.getBlockState(new BlockPos(ROW_X + i, FLOOR + 1, ROW_Z)).getValue(ChainDriveBlock.PART).getSerializedName());
+            return found;
+        });
+        log("chain cogwheel row: " + parts);
+        expect(parts.contains("middle") && parts.contains("start") && parts.contains("end"), "the chain cogwheels did not join: " + parts);
+    }
+
+    /**
+     * Our models borrow parents and textures from Create, and Create Fly renames both between
+     * builds without anything failing: a texture that is gone draws magenta, and a texture key the
+     * parent stopped reading draws Create's own clutch on every one of ours. Looks at the baked quads.
+     */
+    private void checkSprites(ClientGameTestContext context) {
+        List<String> problems = context.computeOnClient(mc -> {
+            List<String> bad = new ArrayList<>();
+            for (Block block : BuiltInRegistries.BLOCK) {
+                Identifier id = BuiltInRegistries.BLOCK.getKey(block);
+                // The catalysts for other mods' blocks use those mods' textures, absent here.
+                if (!id.getNamespace().equals("create_connected") || OTHER_MODS_CATALYSTS.contains(id.getPath()))
+                    continue;
+                for (BlockState state : block.getStateDefinition().getPossibleStates()) {
+                    Set<String> sprites = new TreeSet<>();
+                    List<BlockStateModelPart> parts = new ArrayList<>();
+                    mc.getModelManager().getBlockStateModelSet().get(state).collectParts(RandomSource.create(0), parts);
+                    for (BlockStateModelPart part : parts) {
+                        part.getQuads(null).forEach(q -> sprites.add(q.materialInfo().sprite().contents().name().toString()));
+                        for (Direction side : Direction.values())
+                            part.getQuads(side).forEach(q -> sprites.add(q.materialInfo().sprite().contents().name().toString()));
+                    }
+                    if (sprites.stream().anyMatch(n -> n.contains("missingno")))
+                        bad.add(state + " has a missing texture");
+                    if (OWN_SIDE_TEXTURE.contains(id.getPath()) && sprites.stream().noneMatch(n -> n.startsWith("create_connected:block/" + id.getPath())))
+                        bad.add(state + " does not show its own texture: " + sprites);
+                }
+            }
+            return bad;
+        });
+        problems.stream().limit(8).forEach(p -> log("sprites: " + p));
+        expect(problems.isEmpty(), problems.size() + " block state(s) with the wrong texture (see the [CC-TEST] sprites lines above)");
     }
 
     /**
@@ -205,6 +272,10 @@ public class ConnectedClientTests implements FabricClientGameTest {
         look(server, 3.5, FLOOR + 3.0, COGWHEEL_Z + 2.6, 3.5, FLOOR + 2.3, COGWHEEL_Z + 0.5);
         context.waitTicks(30);
         context.takeScreenshot("chain-cogwheels-back-" + tag);
+
+        look(server, ROW_X + 1.5, FLOOR + 4.0, ROW_Z - 2.2, ROW_X + 1.5, FLOOR + 1.6, ROW_Z + 0.5);
+        context.waitTicks(30);
+        context.takeScreenshot("chain-cogwheel-row-" + tag);
 
         look(server, GALLERY_COLUMNS - 1, FLOOR + 11, GALLERY_Z - 6, GALLERY_COLUMNS - 1, FLOOR + 1, GALLERY_Z + 8);
         singleplayer.getClientLevel().waitForChunksRender();

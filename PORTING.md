@@ -1095,6 +1095,22 @@ Both arm fixes are also sent upstream as a Create Fly PR (branch `fix/arm-slot-e
 game test (`ArmBasinTests`) that fails without the mixin -- checked by removing them from the mixin
 config, 2026-10-04.
 
+### Create Fly renames textures and texture slots, and nothing fails
+
+Our models use Create's models as parents and Create's textures. Create Fly 26.2-6.0.9-2 rebuilt
+many of its models, and two things broke here without an error, a crash or a failed test:
+
+- The clutch and gearshift models read their side texture from `side` now, not from `0`. A child
+  that only sets `0` draws Create's own clutch. Ours set both, so one jar works on every build.
+- `create:block/encased_chain_drive_end` and `_middle` became `_1` and `_2`. The textures are
+  Create's (all rights reserved), so they are not copied: `assets/minecraft/atlases/blocks.json`
+  gives whichever one exists the name `create_connected:block/encased_chain_drive_end` or `_middle`.
+  On 26.2 that logs two harmless "Missing sprite" lines, for the names the installed build lacks.
+
+The client test's "every block state wears its own textures" reads the baked quads and fails on
+both. It has to: a screenshot of six clutches that all look alike looks fine until it is compared
+with one from another Create Fly build.
+
 ### Game tests
 
 `.\gradlew.bat runGametest` starts a headless server, runs every `@GameTest` in `src/gametest/`
