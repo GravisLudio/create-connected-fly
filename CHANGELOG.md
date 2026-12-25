@@ -18,10 +18,11 @@ marked as such. Upstream's history continues below and is untouched.
 `<upstream>-mc26.3-N` are the same port for Minecraft 26.3, built from the `mc26.3/main` branch. They
 need Create Fly 26.3-6.0.9-3 or newer. A 26.2 jar does not run on 26.3, nor the other way round.
 
-## 1.3.4-mc26.3-1 - unreleased
+## 1.3.4-mc26.3-1 - 2026-12-24
 
-First build for **Minecraft 26.3**, on Create Fly 26.3-6.0.9-3 (a beta). Same content as
-`1.3.4-mc26.2-1`, below.
+First build for **Minecraft 26.3**, a beta like the Create Fly 26.3-6.0.9-3 it needs. Same content as
+`1.3.4-mc26.2-1`, below. **Back up your world before opening a 26.2 world in 26.3**: that upgrade has
+been tested on block data, not yet on a whole world.
 
 ### Added
 
@@ -36,7 +37,7 @@ First build for **Minecraft 26.3**, on Create Fly 26.3-6.0.9-3 (a beta). Same co
   eating a whole stack of books for one checklist.
 - Shear Pins keep their bracket when a 26.2 world is opened in 26.3.
 
-## 1.3.4-mc26.2-1 - 2026-12-16
+## 1.3.4-mc26.2-1 - 2026-12-24
 
 Brings the port up to upstream 1.3.4, and runs on Create Fly 26.2-6.0.9-1, 6.0.9-2 and 6.0.9-3
 (the last two are Create Fly betas) -- one jar for all three.
@@ -59,7 +60,7 @@ Brings the port up to upstream 1.3.4, and runs on Create Fly 26.2-6.0.9-1, 6.0.9
   not being marked for saving. It is told now.
 - **The Encased Chain Cogwheel had no shaft with Flywheel off** (its ends were black holes).
 - **Writing a clipboard page with more than four lines on a Dashboard** ran past the end of its text
-  and crashed. The lines that do not fit are left out.
+  and could crash the game. The lines that do not fit are left out.
 - **The Mechanical Arm fix from 1.3.3-mc26.2-3** (arms stalling on a basin) steps aside on Create
   Fly 6.0.9-3, which fixes it itself ([ZurrTum/Create-Fly#370](https://github.com/ZurrTum/Create-Fly/issues/370)),
   and still applies on older versions.

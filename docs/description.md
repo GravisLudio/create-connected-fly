@@ -32,7 +32,7 @@ Full feature list on the [original mod's wiki](https://github.com/hlysine/create
 
 ## Status
 
-Release. All 24 block entity renderers and Flywheel visuals are registered, connected textures are wired, block tints are registered, and kinetics propagate. Both rendering paths have been walked: with Flywheel on (the default) and with the Flywheel backend forced off, which is what runs if you use Sodium. A dedicated server loads cleanly, and automated game tests cover the Mechanical Arm fixes.
+Release on Minecraft 26.2, beta on 26.3. All 24 block entity renderers and Flywheel visuals are registered, connected textures are wired, block tints are registered, and kinetics propagate. Both rendering paths have been walked: with Flywheel on (the default) and with the Flywheel backend forced off, which is what runs if you use Sodium. A dedicated server loads cleanly, and automated game tests cover the Mechanical Arm fixes.
 
 ## Not implemented
 
@@ -52,8 +52,9 @@ None of these break anything; they are known gaps:
 
 ## World compatibility
 
+- Back up your world before opening a 26.2 world in 26.3. The 26.3 files are betas, like Create Fly for 26.3.
 - Do not load a 1.21.1 world with this. Item silos riding a contraption will not come back, because Create Fly removed legacy contraption storage reading.
-- Copycat blocks save as `create:copycat`; they joined Create's block entity type instead of registering a second one. One-way, but no 26.2 world predates it.
+- Copycat blocks save as `create:copycat`; they joined Create's block entity type instead of registering a second one. One-way, but no 26.2 or 26.3 world predates it.
 
 ## On the version number
 
