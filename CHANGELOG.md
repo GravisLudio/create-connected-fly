@@ -18,6 +18,17 @@ marked as such. Upstream's history continues below and is untouched.
 `<upstream>-mc26.3-N` are the same port for Minecraft 26.3, built from the `mc26.3/main` branch. They
 need Create Fly 26.3-6.0.9-3 or newer. A 26.2 jar does not run on 26.3, nor the other way round.
 
+## 1.3.4-mc26.3-3 - 2026-12-31
+
+Minecraft 26.3 only, still a beta. Needs Create Fly 26.3-6.0.9-3 or newer.
+
+### Fixed
+
+- Rain, snow and lightning went through the solid blocks this mod adds (gearboxes, clutches, silos,
+  vessels, catalysts, copycats and so on, 66 in total). Minecraft 26.3 decides what stops them with a
+  block tag, and ours were not in it. Blocks placed with an earlier 26.3 build may need to be broken and
+  placed again. The 26.2 builds are not affected.
+
 ## 1.3.4-mc26.3-2 - 2026-12-31
 
 Minecraft 26.3 only, still a beta. Needs Create Fly 26.3-6.0.9-3 or newer.
