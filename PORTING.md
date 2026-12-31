@@ -1020,6 +1020,11 @@ betas, so a clear "update Create Fly" beats carrying the fallbacks `main` has.
 - **Mouse buttons**: 26.3 renumbered them (left is 1, was 0; `MOD_SHIFT` is 3, was 1). `event.button() == 0`
   compiles and never matches. `1.3.4-mc26.3-1` shipped with a dead goggle slot because of it. Always use
   `InputConstants.MOUSE_BUTTON_LEFT` and friends.
+- **Rain and lightning**: heightmaps count the blocks in `minecraft:blocks_motion_no_leaves`, no longer
+  every solid block. A block of ours left out of `data/minecraft/tags/block/blocks_motion_no_leaves.json`
+  works as usual but it rains through it. Add every new solid block there; the game test
+  `solidBlocksStopRain` compares the tag with `BlockState.isSolid` and names what is missing. Chunks keep
+  the heightmap they were saved with, so blocks already placed count once their column changes.
 - **Mixins whose target moved** only fail when the target class loads. The client game test runs
   `MixinEnvironment.audit()`.
 

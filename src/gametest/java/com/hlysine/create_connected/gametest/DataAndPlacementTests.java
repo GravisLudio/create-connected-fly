@@ -19,6 +19,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.util.datafix.fixes.References;
 import net.minecraft.world.item.BlockItem;
@@ -30,6 +31,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -63,6 +65,45 @@ public class DataAndPlacementTests {
         empty.removeIf(p -> p.startsWith("wrapped_") || p.equals("kinetic_bridge_destination"));
         if (!empty.isEmpty())
             throw helper.assertionException("blocks that drop nothing: " + empty);
+        helper.succeed();
+    }
+
+    /**
+     * What stops rain and lightning is a block tag since 26.3; up to 26.2 it was every solid block. A
+     * block left out of the tag is walked on and collided with as usual, but it rains through it.
+     */
+    @GameTest(maxTicks = 5)
+    public void solidBlocksStopRain(GameTestHelper helper) {
+        List<String> missing = new ArrayList<>();
+        List<String> extra = new ArrayList<>();
+        List<String> mixed = new ArrayList<>();
+        for (Block block : BuiltInRegistries.BLOCK) {
+            var id = BuiltInRegistries.BLOCK.getKey(block);
+            if (!id.getNamespace().equals(CreateConnected.MODID))
+                continue;
+            var states = block.getStateDefinition().getPossibleStates();
+            long solid = states.stream().filter(BlockState::isSolid).count();
+            if (solid != 0 && solid != states.size())
+                mixed.add(id.getPath() + " " + solid + "/" + states.size());
+            boolean tagged = block.defaultBlockState().is(BlockTags.BLOCKS_MOTION_NO_LEAVES);
+            if (solid != 0 && !tagged)
+                missing.add(id.getPath());
+            if (solid == 0 && tagged)
+                extra.add(id.getPath());
+        }
+        System.out.println("[CC-TEST] rain: solid in some states only: " + mixed);
+
+        // On top of whatever is there: the test room has a roof of its own.
+        BlockPos roof = helper.getLevel().getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, helper.absolutePos(POS));
+        helper.getLevel().setBlockAndUpdate(roof, CCBlocks.PARALLEL_GEARBOX.get().defaultBlockState());
+        int top = helper.getLevel().getHeight(Heightmap.Types.MOTION_BLOCKING, roof.getX(), roof.getZ());
+        helper.getLevel().removeBlock(roof, false);
+        System.out.println("[CC-TEST] rain: lands at " + top + " with a gearbox at " + roof.getY());
+
+        if (!missing.isEmpty() || !extra.isEmpty())
+            throw helper.assertionException("blocks_motion_no_leaves: missing " + missing + ", should not be there " + extra);
+        if (top != roof.getY() + 1)
+            throw helper.assertionException("rain goes through a gearbox at " + roof.getY() + ", down to " + top);
         helper.succeed();
     }
 
