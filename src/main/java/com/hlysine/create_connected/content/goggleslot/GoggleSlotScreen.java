@@ -3,6 +3,7 @@ package com.hlysine.create_connected.content.goggleslot;
 import com.hlysine.create_connected.CreateConnected;
 import com.hlysine.create_connected.mixin.goggleslot.AbstractContainerScreenAccessor;
 import com.hlysine.create_connected.mixin.goggleslot.CreativeModeInventoryScreenAccessor;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.fabricmc.api.EnvType;
 import net.fabricmc.api.Environment;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -157,7 +158,7 @@ public final class GoggleSlotScreen {
             return false;
         boolean overSlot = isOver(pos, event.x(), event.y());
 
-        if (event.button() == 0 && event.hasShiftDown()) {
+        if (event.button() == InputConstants.MOUSE_BUTTON_LEFT && event.hasShiftDown()) {
             if (overSlot) {
                 if (!GoggleSlot.get(player).isEmpty())
                     ClientPlayNetworking.send(new GoggleSlotQuickMovePacket(GoggleSlotQuickMovePacket.TO_INVENTORY));
@@ -178,7 +179,7 @@ public final class GoggleSlotScreen {
 
         if (!overSlot)
             return false;
-        if (event.button() != 0)
+        if (event.button() != InputConstants.MOUSE_BUTTON_LEFT)
             return true;
 
         AbstractContainerMenu menu = container.getMenu();

@@ -1,6 +1,10 @@
 package com.hlysine.create_connected.gametest;
 
+import com.hlysine.create_connected.content.goggleslot.GoggleSlot;
+import com.hlysine.create_connected.mixin.goggleslot.AbstractContainerScreenAccessor;
 import com.hlysine.create_connected.registries.CCBlockEntityTypes;
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.hlysine.create_connected.registries.CCBlocks;
 import com.hlysine.create_connected.registries.CCSequencerInstructions;
 import com.zurrtum.create.AllBlocks;
@@ -21,7 +25,12 @@ import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestSingleplayerContext;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -29,12 +38,14 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+
 import org.spongepowered.asm.mixin.MixinEnvironment;
 
 import java.nio.charset.StandardCharsets;
@@ -106,6 +117,10 @@ public class ConnectedClientTests implements FabricClientGameTest {
                     mc.gui.hud.toggle();
                 mc.options.getSoundSourceOptionInstance(SoundSource.MASTER).set(0.0);
             });
+            step("goggle slot: shift-click in the inventory", () -> shiftClickGoggles(context, server));
+            if ("goggles".equals(System.getenv("CC_TEST_ONLY")))
+                return;
+            log("graphics: " + context.computeOnClient(mc -> RenderSystem.getDevice().getDeviceInfo().toString()));
             server.runCommand("gamemode spectator @p");
             server.runCommand("difficulty peaceful");
             server.runCommand("time set noon");
@@ -143,6 +158,44 @@ public class ConnectedClientTests implements FabricClientGameTest {
         log("FAILED CHECKS (" + failures.size() + "):");
         failures.forEach(f -> log("  - " + f));
         throw new AssertionError(failures.size() + " check(s) failed, first: " + failures.getFirst());
+    }
+
+    /** The real inventory screen with the real cursor over the goggles: vanilla would send the goggles to the helmet slot. */
+    private void shiftClickGoggles(ClientGameTestContext context, TestServerContext server) throws Exception {
+        server.runCommand("gamemode survival @p");
+        server.runCommand("clear @p");
+        server.runCommand("item replace entity @p hotbar.0 with create:goggles");
+        context.waitTicks(10);
+        context.runOnClient(mc -> mc.gui.setScreen(new InventoryScreen(mc.player)));
+        context.waitTicks(5);
+        double[] at = context.computeOnClient(mc -> {
+            AbstractContainerScreenAccessor screen = (AbstractContainerScreenAccessor) mc.gui.screen();
+            double scale = mc.getWindow().getGuiScale();
+            // Vanilla's first hotbar slot is at (8, 142); aim at its middle.
+            return new double[] { (screen.create_connected$getLeftPos() + 16) * scale, (screen.create_connected$getTopPos() + 150) * scale };
+        });
+        context.getInput().setCursorPos(at[0], at[1]);
+        context.waitTicks(5);
+        context.takeScreenshot("goggle-slot-before");
+        // The harness moves the real cursor, but its mouse buttons never carry the shift modifier, so the
+        // click goes in through the event our slot listens to.
+        boolean ours = context.computeOnClient(mc -> {
+            Screen screen = mc.gui.screen();
+            double scale = mc.getWindow().getGuiScale();
+            MouseButtonEvent click = new MouseButtonEvent(at[0] / scale, at[1] / scale, new MouseButtonInfo(InputConstants.MOUSE_BUTTON_LEFT, InputConstants.MOD_SHIFT));
+            return !ScreenMouseEvents.allowMouseClick(screen).invoker().allowMouseClick(screen, click);
+        });
+        expect(ours, "the goggle slot did not claim a shift-click on goggles");
+        context.waitTicks(10);
+        context.takeScreenshot("goggle-slot-after");
+        String worn = server.computeOnServer(s -> {
+            var player = s.getPlayerList().getPlayers().getFirst();
+            return GoggleSlot.get(player) + " / helmet " + player.getItemBySlot(EquipmentSlot.HEAD);
+        });
+        log("goggle slot holds " + worn);
+        expect(worn.equals("1 create:goggles / helmet 0 minecraft:air"), "the goggles did not go to the goggle slot: " + worn);
+        context.runOnClient(mc -> mc.gui.setScreen(null));
+        context.waitTicks(5);
     }
 
     private static void placeCogwheels(TestServerContext server) throws Exception {
