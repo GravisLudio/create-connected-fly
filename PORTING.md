@@ -1017,6 +1017,9 @@ betas, so a clear "update Create Fly" beats carrying the fallbacks `main` has.
   green. The client test now fails on a missing model. Expect the same from the next wood.
 - **`ownSignal`**: vanilla's `getSignal` now goes through it. `DiodeBlock` answers with `POWERED`,
   which in the Sequenced Pulse Generator is the input, so it is overridden there.
+- **Mouse buttons**: 26.3 renumbered them (left is 1, was 0; `MOD_SHIFT` is 3, was 1). `event.button() == 0`
+  compiles and never matches. `1.3.4-mc26.3-1` shipped with a dead goggle slot because of it. Always use
+  `InputConstants.MOUSE_BUTTON_LEFT` and friends.
 - **Mixins whose target moved** only fail when the target class loads. The client game test runs
   `MixinEnvironment.audit()`.
 
