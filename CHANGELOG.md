@@ -18,6 +18,16 @@ marked as such. Upstream's history continues below and is untouched.
 `<upstream>-mc26.3-N` are the same port for Minecraft 26.3, built from the `mc26.3/main` branch. They
 need Create Fly 26.3-6.0.9-3 or newer. A 26.2 jar does not run on 26.3, nor the other way round.
 
+## 1.3.4-mc26.3-2 - 2026-12-31
+
+Minecraft 26.3 only, still a beta. Needs Create Fly 26.3-6.0.9-3 or newer.
+
+### Fixed
+
+- The goggle slot in the inventory did not respond to mouse clicks. Clicking it with goggles did
+  nothing, and shift-clicking goggles did not send them to the slot. Minecraft 26.3 changed the number
+  of the left mouse button. The 26.2 builds are not affected.
+
 ## 1.3.4-mc26.3-1 - 2026-12-24
 
 First build for **Minecraft 26.3**, a beta like the Create Fly 26.3-6.0.9-3 it needs. Same content as
